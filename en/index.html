@@ -63,10 +63,17 @@
           "ITIL",
           "Jira",
           "Redmine",
+          "ServiceNow",
           "SQL Server",
           "MongoDB",
           "Active Directory",
-          "Application Support"
+          "Application Support",
+          "NOC",
+          "BMC Control-M",
+          "Nagios",
+          "Dynatrace",
+          "n8n",
+          "Process Automation"
         ],
         "sameAs": [
           "https://www.linkedin.com/in/manuelmolina01",
@@ -100,7 +107,7 @@
   <!-- Tailwind CSS compilado (ver tailwind.config.js) + estilos propios -->
   <link rel="stylesheet" href="../icons.css?v=20261120">
   <link rel="stylesheet" href="../tailwind.css?v=20261120">
-  <link rel="stylesheet" href="../style.css?v=20261120">
+  <link rel="stylesheet" href="../style.css?v=20261207">
 </head>
 <body class="bg-cc-bg text-cc-text font-sans antialiased">
   <a href="#inicio" class="skip-link" data-en="Skip to content">Skip to content</a>
@@ -146,7 +153,7 @@
         <div>
           <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-cc-ok/30 bg-cc-ok/10 px-3 py-1 font-mono text-xs text-cc-ok">
             <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cc-ok opacity-75"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-cc-ok"></span></span>
-            <span data-en="STATUS: AVAILABLE · 100% REMOTE">STATUS: AVAILABLE · 100% REMOTE</span>
+            <span data-en="STATUS: AVAILABLE · REMOTE / HYBRID">STATUS: AVAILABLE · REMOTE / HYBRID</span>
           </div>
           <h1 class="text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
             Manuel Molina
@@ -235,6 +242,7 @@ IT Monitoring &amp; Command Center Operator
               <li data-en="Fixing 8 to 10 patient records per shift loaded with errors (ID number, first name, last name), validated with SQL and MongoDB queries.">Fixing 8 to 10 patient records per shift loaded with errors (ID number, first name, last name), validated with SQL and MongoDB queries.</li>
               <li data-en="Application Support and troubleshooting on production systems: Thinksoft, Biocom and Binary, together with the Functional Squad.">Application Support and troubleshooting on production systems: Thinksoft, Biocom and Binary, together with the Functional Squad.</li>
               <li data-en="Documenting everything that happens during each shift, for audits and future reference.">Documenting everything that happens during each shift, for audits and future reference.</li>
+              <li data-en="Part of an AI automation built in n8n, now used by the support team: a WhatsApp bot creates the Jira ticket with a summary of the case, so support gets it complete without typing it in by hand.">Part of an AI automation built in n8n, now used by the support team: a WhatsApp bot creates the Jira ticket with a summary of the case, so support gets it complete without typing it in by hand.</li>
             </ul>
           </li>
           <li class="tl-item reveal">
@@ -273,27 +281,31 @@ IT Monitoring &amp; Command Center Operator
             <div class="space-y-4 p-5">
               <div>
                 <p class="stack-cat"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> <span data-en="Monitoring">Monitoring</span></p>
-                <ul class="stack-chips"><li class="stack-chip" style="--i:0"><i class="fa-solid fa-chart-area" aria-hidden="true"></i>Grafana</li><li class="stack-chip" style="--i:1"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>Zabbix</li><li class="stack-chip" style="--i:2"><i class="fa-solid fa-bell" aria-hidden="true"></i><span data-en="Alerts / Thresholds">Alerts / Thresholds</span></li><li class="stack-chip" style="--i:3"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Dashboards</li></ul>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:0"><i class="fa-solid fa-chart-area" aria-hidden="true"></i>Grafana</li><li class="stack-chip" style="--i:1"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>Zabbix</li><li class="stack-chip" style="--i:2"><i class="fa-solid fa-bell" aria-hidden="true"></i><span data-en="Alerts / Thresholds">Alerts / Thresholds</span></li><li class="stack-chip" style="--i:3"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Dashboards</li><li class="stack-chip" style="--i:4"><i class="fa-solid fa-server" aria-hidden="true"></i>Nagios</li><li class="stack-chip" style="--i:5"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i>Dynatrace</li><li class="stack-chip" style="--i:6"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i>BMC Control-M</li></ul>
               </div>
               <div>
                 <p class="stack-cat"><i class="fa-solid fa-ticket" aria-hidden="true"></i> <span data-en="ITSM &amp; incidents">ITSM &amp; incidents</span></p>
-                <ul class="stack-chips"><li class="stack-chip" style="--i:4"><i class="fa-brands fa-jira" aria-hidden="true"></i>Jira</li><li class="stack-chip" style="--i:5"><i class="fa-solid fa-list-check" aria-hidden="true"></i>Redmine</li><li class="stack-chip" style="--i:6"><i class="fa-solid fa-book" aria-hidden="true"></i>ITIL</li><li class="stack-chip" style="--i:7"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i>SLA · MTTA</li><li class="stack-chip" style="--i:8"><i class="fa-solid fa-file-signature" aria-hidden="true"></i><span data-en="Documentation &amp; audit">Documentation &amp; audit</span></li></ul>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:7"><i class="fa-brands fa-jira" aria-hidden="true"></i>Jira</li><li class="stack-chip" style="--i:8"><i class="fa-solid fa-list-check" aria-hidden="true"></i>Redmine</li><li class="stack-chip" style="--i:9"><i class="fa-solid fa-ticket" aria-hidden="true"></i>ServiceNow</li><li class="stack-chip" style="--i:10"><i class="fa-solid fa-book" aria-hidden="true"></i>ITIL</li><li class="stack-chip" style="--i:11"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i>SLA · MTTA</li><li class="stack-chip" style="--i:12"><i class="fa-solid fa-file-signature" aria-hidden="true"></i><span data-en="Documentation &amp; audit">Documentation &amp; audit</span></li></ul>
               </div>
               <div>
                 <p class="stack-cat"><i class="fa-solid fa-database" aria-hidden="true"></i> <span data-en="Data &amp; APIs">Data &amp; APIs</span></p>
-                <ul class="stack-chips"><li class="stack-chip" style="--i:9"><i class="fa-solid fa-database" aria-hidden="true"></i>SQL Server</li><li class="stack-chip" style="--i:10"><i class="fa-solid fa-leaf" aria-hidden="true"></i>MongoDB</li><li class="stack-chip" style="--i:11"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Postman</li><li class="stack-chip" style="--i:12"><i class="fa-solid fa-code" aria-hidden="true"></i>REST · JSON</li></ul>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:13"><i class="fa-solid fa-database" aria-hidden="true"></i>SQL Server</li><li class="stack-chip" style="--i:14"><i class="fa-solid fa-leaf" aria-hidden="true"></i>MongoDB</li><li class="stack-chip" style="--i:15"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Postman</li><li class="stack-chip" style="--i:16"><i class="fa-solid fa-code" aria-hidden="true"></i>REST · JSON</li></ul>
               </div>
               <div>
                 <p class="stack-cat"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> <span data-en="Systems &amp; identity">Systems &amp; identity</span></p>
-                <ul class="stack-chips"><li class="stack-chip" style="--i:13"><i class="fa-brands fa-windows" aria-hidden="true"></i>Windows · Windows Server</li><li class="stack-chip" style="--i:14"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>Active Directory</li><li class="stack-chip" style="--i:15"><i class="fa-solid fa-terminal" aria-hidden="true"></i>PowerShell · CMD</li><li class="stack-chip" style="--i:16"><i class="fa-solid fa-laptop-medical" aria-hidden="true"></i>Thinksoft · Biocom · Binary</li></ul>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:17"><i class="fa-brands fa-windows" aria-hidden="true"></i>Windows · Windows Server</li><li class="stack-chip" style="--i:18"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>Active Directory</li><li class="stack-chip" style="--i:19"><i class="fa-solid fa-terminal" aria-hidden="true"></i>PowerShell · CMD</li><li class="stack-chip" style="--i:20"><i class="fa-solid fa-laptop-medical" aria-hidden="true"></i>Thinksoft · Biocom · Binary</li></ul>
               </div>
               <div>
                 <p class="stack-cat"><i class="fa-solid fa-network-wired" aria-hidden="true"></i> <span data-en="Networking &amp; telephony">Networking &amp; telephony</span></p>
-                <ul class="stack-chips"><li class="stack-chip" style="--i:17"><i class="fa-solid fa-network-wired" aria-hidden="true"></i>TCP/IP · DNS · DHCP</li><li class="stack-chip" style="--i:18"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>VPN</li><li class="stack-chip" style="--i:19"><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i>ipconfig · ping · tracert</li><li class="stack-chip" style="--i:20"><i class="fa-solid fa-phone-volume" aria-hidden="true"></i>IVR</li></ul>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:21"><i class="fa-solid fa-network-wired" aria-hidden="true"></i>TCP/IP · DNS · DHCP</li><li class="stack-chip" style="--i:22"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>VPN</li><li class="stack-chip" style="--i:23"><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i>ipconfig · ping · tracert</li><li class="stack-chip" style="--i:24"><i class="fa-solid fa-phone-volume" aria-hidden="true"></i>IVR</li></ul>
               </div>
               <div>
                 <p class="stack-cat"><i class="fa-solid fa-comments" aria-hidden="true"></i> <span data-en="Collaboration">Collaboration</span></p>
-                <ul class="stack-chips"><li class="stack-chip" style="--i:21"><i class="fa-brands fa-microsoft" aria-hidden="true"></i>Microsoft Teams · 365</li><li class="stack-chip" style="--i:22"><i class="fa-brands fa-slack" aria-hidden="true"></i>Slack</li><li class="stack-chip" style="--i:23"><i class="fa-solid fa-display" aria-hidden="true"></i>NetSupport</li></ul>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:25"><i class="fa-brands fa-microsoft" aria-hidden="true"></i>Microsoft Teams · 365</li><li class="stack-chip" style="--i:26"><i class="fa-brands fa-slack" aria-hidden="true"></i>Slack</li><li class="stack-chip" style="--i:27"><i class="fa-solid fa-display" aria-hidden="true"></i>NetSupport</li></ul>
+              </div>
+              <div>
+                <p class="stack-cat"><i class="fa-solid fa-robot" aria-hidden="true"></i> <span data-en="Automation">Automation</span></p>
+                <ul class="stack-chips"><li class="stack-chip" style="--i:28"><i class="fa-solid fa-gears" aria-hidden="true"></i>n8n</li><li class="stack-chip" style="--i:29"><i class="fa-solid fa-robot" aria-hidden="true"></i>Bot WhatsApp → Jira</li><li class="stack-chip" style="--i:30"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-en="AI for support">AI for support</span></li></ul>
               </div>
             </div>
           </div>
@@ -398,6 +410,17 @@ IT Monitoring &amp; Command Center Operator
             <dd data-en="Lookups against external services (for example RENAPER) and calls routed to consulting firms and collection agencies.">Lookups against external services (for example RENAPER) and calls routed to consulting firms and collection agencies.</dd>
             <dt data-en="What I do">What I do</dt>
             <dd data-en="I ran and verified the queries with Postman, reviewed the call logs for each route and built IVR trees for the callers.">I ran and verified the queries with Postman, reviewed the call logs for each route and built IVR trees for the callers.</dd>
+          </dl>
+        </article>
+
+        <article class="case-card auto wide reveal">
+          <div class="case-head"><span class="case-org">Medicus</span><span class="case-sev" data-en="AUTOMATION · IN USE">AUTOMATION · IN USE</span></div>
+          <h3 data-en="WhatsApp bot that creates the Jira ticket">WhatsApp bot that creates the Jira ticket</h3>
+          <dl class="case-body">
+            <dt data-en="Goal">Goal</dt>
+            <dd data-en="Support should get every case complete in Jira, with its summary, without typing it in by hand.">Support should get every case complete in Jira, with its summary, without typing it in by hand.</dd>
+            <dt data-en="My part">My part</dt>
+            <dd data-en="I take part in the AI automation built in n8n: the WhatsApp bot takes the request, builds the case summary and opens the ticket in Jira. The support team uses it today and we keep improving it.">I take part in the AI automation built in n8n: the WhatsApp bot takes the request, builds the case summary and opens the ticket in Jira. The support team uses it today and we keep improving it.</dd>
           </dl>
         </article>
       </div>
@@ -729,8 +752,9 @@ IT Monitoring &amp; Command Center Operator
           </div>
           <div class="panel p-5 font-mono text-xs leading-6 text-cc-muted reveal">
             <p><span class="text-cc-cyan" data-en="location">location</span>: Buenos Aires, Argentina</p>
-            <p><span class="text-cc-cyan" data-en="work mode">work mode</span>: <span data-en="100% remote">100% remote</span></p>
-            <p><span class="text-cc-cyan" data-en="target role">target role</span>: Command Center / IT Monitoring</p>
+            <p><span class="text-cc-cyan" data-en="work mode">work mode</span>: <span data-en="remote · hybrid · on-site">remote · hybrid · on-site</span></p>
+            <p><span class="text-cc-cyan" data-en="target role">target role</span>: IT Monitoring / NOC / Command Center</p>
+            <p><span class="text-cc-cyan" data-en="sectors">sectors</span>: <span data-en="fintech · banking · healthcare">fintech · banking · healthcare</span></p>
             <p><span class="text-cc-cyan" data-en="also open to">also open to</span>: Freelance · <span data-en="IT Audit">IT Audit</span></p>
             <p><span class="text-cc-cyan">email</span>: <a id="contactEmail" href="#contacto" class="text-white underline hover:text-cc-cyan"><noscript>usá el formulario / use the form</noscript></a></p>
             <p><span class="text-cc-cyan">cv</span>:<a href="../Manuel_Molina_CV.pdf" class="cv-link text-white underline hover:text-cc-cyan" download="Manuel_Molina_CV.pdf">Manuel_Molina_CV.pdf</a></p>
@@ -855,7 +879,7 @@ IT Monitoring &amp; Command Center Operator
   <a href="#inicio" class="back-to-top" id="backToTop" aria-label="Back to top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
   <div id="alertFlash" class="alert-flash" aria-hidden="true"></div>
 
-  <script src="../script.js?v=20261120" defer=""></script>
+  <script src="../script.js?v=20261207" defer=""></script>
 
 
 </body></html>
