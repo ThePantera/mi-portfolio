@@ -2084,6 +2084,11 @@ ${evidence}
     ticket: () => L('Abrir ticket', 'Open ticket'),
     flow: () => L('¿Cómo es tu flujo?', 'What is your workflow?'),
     available: () => L('¿Está disponible?', 'Is he available?'),
+    obs: () => L('Ver dashboard', 'See dashboard'),
+    sema: () => L('Semáforo de escalamiento', 'Escalation traffic light'),
+    fix: () => L('¿Cómo lo resuelvo?', 'How do I resolve it?'),
+    why: () => L('¿Para qué sirve el LAB?', 'What is the LAB for?'),
+    glossary: () => L('¿Qué es MTTA y MTTR?', 'What are MTTA and MTTR?'),
     linkedin: () => 'LinkedIn'
   };
 
@@ -2091,8 +2096,8 @@ ${evidence}
     const scen = sc();
     switch (lab.phase) {
       case 'idle':
-        return { text: L('El LAB simula un turno en un Command Center con 4 escenarios: App Biocom caída, servidor Holter de Cardiología, disco SQL casi lleno y memoria/caché saturadas. Elegí uno en el Dashboard y presioná "Simular Evento de Caída". ¿Querés que lo dispare yo?',
-          'The LAB simulates a Command Center shift with 4 scenarios: Biocom app down, Cardiology Holter server, SQL disk almost full and saturated memory/cache. Pick one on the Dashboard and press "Simulate Outage Event". Want me to trigger it?'), chips: [chip.sim(), chip.holter(), chip.flow()] };
+        return { text: L('El LAB simula un turno en un Command Center con 4 escenarios: App Biocom caída, servidor Holter de Cardiología, disco SQL casi lleno y memoria/caché saturadas. Elegí uno en el Dashboard y presioná "Simular Evento de Caída"; después lo seguís por Tickets, Diagnóstico y Observabilidad. ¿Querés que lo dispare yo?',
+          'The LAB simulates a Command Center shift with 4 scenarios: Biocom app down, Cardiology Holter server, SQL disk almost full and saturated memory/cache. Pick one on the Dashboard and press "Simulate Outage Event"; then follow it through Tickets, Diagnostics and Observability. Want me to trigger it?'), chips: [chip.sim(), chip.holter(), chip.why()] };
       case 'detected':
         return { text: L(`🚨 Hay un evento en ${svcName(scen.svc)}. Te recomiendo: 1) validar en la consola (log, SQL o ipconfig + ping), 2) adjuntar la evidencia y 3) hacer clic en la tarjeta para abrir el ticket.`,
           `🚨 There is an event on ${svcName(scen.svc)}. I suggest: 1) validate in the console (log, SQL or ipconfig + ping), 2) attach the evidence and 3) click the card to open the ticket.`), chips: [chip.console(), chip.ticket()] };
@@ -2104,11 +2109,11 @@ ${evidence}
         return { text: L(`Con la evidencia que juntaste, ¿a quién escalarías? Pista: si el problema es de red, servidor o espacio en disco va a ${teams().infra.name}; si es la aplicación consumiendo memoria, va a ${teams().devs.name}. Si elegís mal, el ticket rebota.`,
           `With the evidence you collected, who would you escalate to? Hint: network, server or disk space issues go to ${teams().infra.name}; an application eating memory goes to ${teams().devs.name}. Pick wrong and the ticket bounces.`), chips: [L('Ir a tickets', 'Go to tickets')] };
       case 'escalated':
-        return { text: L(`MON-${lab.ticketNum} está escalado y notificado por chat. En la vida real ahora sigo monitoreando y actualizo el hilo. Podés simular la resolución desde la pestaña Tickets.`,
-          `MON-${lab.ticketNum} is escalated and notified via chat. In real life I keep monitoring and update the thread. You can simulate the resolution from the Tickets tab.`), chips: [L('Ir a tickets', 'Go to tickets')] };
+        return { text: L(`MON-${lab.ticketNum} está escalado y notificado por chat. El equipo aprobó un runbook: tocá "Simular resolución del equipo (consola)" en Tickets, o pedime "resolver", y te llevo a la consola con el comando ya escrito. Presionás Enter y el servicio se recupera.`,
+          `MON-${lab.ticketNum} is escalated and notified via chat. The team approved a runbook: press "Simulate resolution by the team (console)" in Tickets, or ask me to "resolve", and I take you to the console with the command already typed. Press Enter and the service recovers.`), chips: [chip.fix()] };
       default:
         return { text: L('✅ Incidente resuelto de punta a punta: detección, triage, ticket con evidencia y escalamiento al equipo correcto. Ese es el trabajo diario de Manuel. ¿Lo hablamos?',
-          '✅ Incident resolved end to end: detection, triage, ticket with evidence and escalation to the right team. That is Manuel\'s daily job. Shall we talk?'), chips: [chip.contact(), chip.cv()] };
+          '✅ Incident resolved end to end: detection, triage, ticket with evidence and escalation to the right team. That is Manuel\'s daily job. Shall we talk?'), chips: [chip.obs(), chip.contact(), chip.cv()] };
     }
   }
 
@@ -2132,16 +2137,44 @@ ${evidence}
       } },
     { keys: ['simular', 'disparar', 'generar evento', 'caida', 'probar', 'demo', 'simulate', 'trigger', 'outage'], answer: () => startSim() },
     { keys: ['que hago', 'ahora', 'siguiente', 'paso', 'ayuda', 'como funciona', 'lab', 'laboratorio', 'simulador', 'estado', 'what do i do', 'next', 'help', 'how does', 'status'], answer: labGuide },
-    { keys: ['ir a la consola', 'consola', 'log', 'diagnostico', 'console', 'go to console'], answer: () => { gotoTab('console'); return { text: L('Te llevé a la Consola de Diagnóstico. Tenés logs, SQL, health check de API, ipconfig + ping, nslookup, tracert, estado del servicio y recursos.', 'I took you to the Diagnostics Console. You have logs, SQL, API health check, ipconfig + ping, nslookup, tracert, service status and resources.') }; } },
+    { keys: ['resuelv', 'resolver', 'resolucion', 'runbook', 'solucion', 'solucionar', 'arreglar', 'reparar', 'resolve', 'resolution', 'solve', 'fix it'],
+      answer: () => {
+        if (lab.phase === 'escalated') {
+          prepareFix();
+          return { text: L('Te llevé a la consola: el comando del runbook ya está escrito. Revisalo y presioná Enter; vas a ver la salida, el servicio vuelve a OK y el ticket queda resuelto. En un NOC real, N1 ejecuta solo runbooks aprobados por el equipo resolutor: así se resuelve rápido sin improvisar en producción.',
+            'I took you to the console: the runbook command is already typed. Review it and press Enter; you will see the output, the service goes back to OK and the ticket is resolved. In a real NOC, L1 only runs runbooks approved by the resolver team: that is how you fix fast without improvising in production.') };
+        }
+        if (lab.phase === 'detected' || lab.phase === 'ticket') {
+          return { text: L('Todavía no: primero el ticket tiene que estar escalado al equipo correcto. Cuando el equipo lo toma, aprueba un runbook y recién ahí se ejecuta desde la consola.', 'Not yet: the ticket must be escalated to the right team first. Once the team takes it, they approve a runbook and only then it is run from the console.'), chips: [L('Ir a tickets', 'Go to tickets')] };
+        }
+        if (lab.phase === 'resolved') {
+          return { text: L('Este incidente ya está resuelto. Mirá cómo impactó en el dashboard de Observabilidad o reiniciá el escenario desde Tickets.', 'This incident is already resolved. See its impact on the Observability dashboard or reset the scenario from Tickets.'), chips: [chip.obs(), chip.sim()] };
+        }
+        return { text: L('En el LAB la resolución tiene 2 pasos: 1) escalás el ticket al equipo correcto; 2) el equipo aprueba un runbook, la consola se abre con el comando ya escrito y lo ejecutás con Enter. Cada escenario tiene su comando: regla de firewall + pool de la app, reinicio del servicio Holter, backup del log de SQL o deploy del hotfix. ¿Simulo una caída?',
+          'In the LAB resolution has 2 steps: 1) escalate the ticket to the right team; 2) the team approves a runbook, the console opens with the command already typed and you run it with Enter. Each scenario has its command: firewall rule + app pool, Holter service restart, SQL log backup or hotfix deploy. Shall I simulate an outage?'), chips: [chip.sim()] };
+      } },
+    { keys: ['dashboard', 'observabilidad', 'tablero', 'kpi', 'metrica', 'modo tv', 'tv mode', 'observability', 'metrics'],
+      answer: () => { gotoTab('obs'); setTimeout(() => scrollToEl($('#lab')), 300); return { text: L('Te abrí 4 · Observabilidad, un dashboard estilo Grafana:\n• Resumen: disponibilidad vs SLO 99,9 %, presupuesto de error, SLA cumplido, incidentes, MTTA y MTTR, comparados con el período anterior.\n• Rendimiento: latencia en vivo de los 6 servicios, con anotaciones de los incidentes.\n• Incidentes: estado por servicio, prioridades, downtime y tabla ordenable.\nCómo usarlo: filtrá con "servicio", cambiá el rango arriba a la derecha y pasá el mouse por los gráficos. "Modo TV" lo pone a pantalla completa, como en la pared de un NOC.\nLo que simulás en el LAB aparece acá en vivo. Los 60 días de historia son datos de demostración.',
+        'I opened 4 · Observability, a Grafana-style dashboard:\n• Overview: availability vs 99.9% SLO, error budget, SLA met, incidents, MTTA and MTTR, compared with the previous period.\n• Performance: live latency of the 6 services, with incident annotations.\n• Incidents: status per service, priorities, downtime and a sortable table.\nHow to use it: filter with "service", change the range at the top right and hover the charts. "TV mode" makes it full screen, like a NOC wall.\nWhat you simulate in the LAB shows up here live. The 60 days of history are demo data.'), chips: [chip.glossary(), chip.sim()] }; } },
+    { keys: ['mtta', 'mttr', 'slo', 'ola', 'presupuesto de error', 'error budget', 'disponibilidad', 'availability', 'uptime', 'que es sla', 'what is sla', 'que es un sla', 'que es itil', 'what is itil', 'glosario', 'glossary'],
+      answer: () => ({ text: L('Glosario rápido:\n• ITIL: marco de buenas prácticas para gestionar servicios IT (incidentes, problemas, cambios y niveles de servicio).\n• SLA: el acuerdo con el cliente (ej.: un P1 se resuelve en ≤ 1 h).\n• OLA: el acuerdo interno entre equipos que hace posible cumplir el SLA.\n• SLO: el objetivo que se mide (ej.: 99,9 % de disponibilidad).\n• Presupuesto de error: los minutos de caída que ese SLO permite (99,9 % ≈ 43 min por mes por servicio).\n• MTTA: tiempo medio desde la detección hasta que el equipo toma el ticket.\n• MTTR: tiempo medio hasta resolverlo.\nBajar el MTTA es justamente el trabajo de N1: detectar, validar y escalar rápido y bien.',
+        'Quick glossary:\n• ITIL: a best-practice framework to manage IT services (incidents, problems, changes and service levels).\n• SLA: the agreement with the customer (e.g. a P1 is resolved in ≤ 1 h).\n• OLA: the internal agreement between teams that makes the SLA possible.\n• SLO: the target being measured (e.g. 99.9% availability).\n• Error budget: the outage minutes that SLO allows (99.9% ≈ 43 min per month per service).\n• MTTA: mean time from detection until the team takes the ticket.\n• MTTR: mean time to resolve it.\nLowering MTTA is exactly L1\'s job: detect, validate and escalate fast and right.'), chips: [chip.obs(), chip.sema()] }) },
+    { keys: ['para que sirve', 'por que es importante', 'que demuestra', 'para que es', 'what is it for', 'what for', 'why is it important', 'what does it show', 'reclutador', 'recruiter'],
+      answer: () => ({ text: L('Cada parte muestra una habilidad que se usa en un NOC:\n• LAB: manejar un incidente de punta a punta (detectar, diagnosticar, ticket con evidencia, escalar al equipo correcto y resolver con runbook).\n• Consola: diagnóstico práctico con ping, nslookup, logs, SQL y PowerShell.\n• Observabilidad: leer métricas de servicio (disponibilidad, MTTA, MTTR, SLA) como en Grafana.\n• Semáforo: criterio para decidir cuándo y a quién escalar según impacto, urgencia y SLA (ITIL).\nEs una simulación: no se conecta a sistemas reales, pero reproduce el trabajo diario de Manuel.',
+        'Each part shows a skill used in a NOC:\n• LAB: handling an incident end to end (detect, diagnose, ticket with evidence, escalate to the right team and resolve with a runbook).\n• Console: hands-on diagnosis with ping, nslookup, logs, SQL and PowerShell.\n• Observability: reading service metrics (availability, MTTA, MTTR, SLA) like in Grafana.\n• Traffic light: judgment to decide when and to whom to escalate by impact, urgency and SLA (ITIL).\nIt is a simulation: it does not connect to real systems, but it reproduces Manuel\'s daily work.'), chips: [chip.sim(), chip.sema(), chip.obs()] }) },
+    { keys: ['event log', 'registro de eventos', 'linea de tiempo', 'timeline', 'eventos'],
+      answer: () => ({ text: L('A la derecha del LAB está el Event Log: cada alerta, ticket, escalamiento y resolución queda registrada con su hora, como en una herramienta de monitoreo. Abajo, la línea de tiempo marca en qué paso va el incidente: Detección, Triage, Ticket, Escalado y Resuelto. Documentar cada paso es lo que después permite auditar y mejorar.',
+        'On the right of the LAB is the Event Log: every alert, ticket, escalation and resolution is recorded with its time, like in a monitoring tool. Below, the timeline shows which step the incident is at: Detect, Triage, Ticket, Escalated and Resolved. Documenting each step is what later allows auditing and improving.'), chips: [chip.lab()] }) },
+    { keys: ['ir a la consola', 'consola', 'log', 'diagnostico', 'console', 'go to console'], answer: () => { gotoTab('console'); return { text: L('Te llevé a la Consola de Diagnóstico. Tenés botones (logs, SQL, health check de API, ipconfig + ping, nslookup, tracert, estado del servicio y recursos) y también podés escribir comandos: probá "help". Lo que encontrás se adjunta al ticket como evidencia.', 'I took you to the Diagnostics Console. There are buttons (logs, SQL, API health check, ipconfig + ping, nslookup, tracert, service status and resources) and you can also type commands: try "help". What you find is attached to the ticket as evidence.') }; } },
     { keys: ['abrir ticket', 'ir a tickets', 'ticket', 'jira', 'open ticket', 'go to tickets'], answer: () => {
         if (lab.phase === 'detected') { openIncident(); return { text: L('Abrí el ticket en Jira con los datos precargados según el escenario.', 'I opened the Jira ticket with the data prefilled for this scenario.'), chips: [chip.lab()] }; }
         if (lab.phase === 'idle') return { text: L('Todavía no hay incidentes. Primero simulá una caída.', 'There are no incidents yet. Simulate an outage first.'), chips: [chip.sim()] };
         gotoTab('jira'); return { text: L(`Te llevé al ticket MON-${lab.ticketNum}.`, `I took you to ticket MON-${lab.ticketNum}.`) };
       } },
-    { keys: ['semaforo', 'escalamiento', 'cuando escal', 'prioridad', 'impacto', 'urgencia', 'sla', 'traffic light', 'escalation', 'when to escalate', 'priority', 'impact', 'urgency'],
-      answer: () => { setTimeout(() => scrollToEl($('#semaforo')), 900); return { text: L('Escala según la matriz ITIL de impacto × urgencia:\nP1 Crítico: escala a N2/N3 en ≤ 15 min y avisa a jefatura a los 30 min (SLA 1 h).\nP2 Alto: diagnóstico N1 hasta 1 h, después N2; aviso al 75 % del SLA (4 h).\nP3 Medio: lo resuelve N1; N2 solo si hace falta (24 h).\nP4 Bajo: cola, sin escalamiento (72 h).\nTe llevo al semáforo 👇',
-        'He escalates using the ITIL impact × urgency matrix:\nP1 Critical: to L2/L3 within 15 min, management notified at 30 min (1 h SLA).\nP2 High: L1 diagnosis up to 1 h, then L2; notify at 75% of the SLA (4 h).\nP3 Medium: L1 fixes it; L2 only if needed (24 h).\nP4 Low: queue, no escalation (72 h).\nTaking you to the traffic light 👇') }; } },
-    { keys: ['flujo', 'proceso', 'escal', 'triage', 'n2', 'n3', 'itil', 'incidente', 'workflow', 'process', 'incident', 'l2', 'l3'],
+    { keys: ['semaforo', 'escalamiento', 'cuando escal', 'cuando escalas', 'cuando escalar', 'escalas', 'escalar', 'escalo', 'escalate', 'when do you escalate', 'deriv', 'cuando se deriv', 'derivacion', 'nivel de impacto', 'prioridad', 'impacto', 'urgencia', 'sla', 'traffic light', 'escalation', 'when to escalate', 'priority', 'impact', 'urgency'],
+      answer: () => { setTimeout(() => scrollToEl($('#semaforo')), 900); return { text: L('Escala según la matriz ITIL de impacto × urgencia:\nP1 Crítico: escala a N2/N3 en ≤ 15 min y avisa a jefatura a los 30 min (SLA 1 h).\nP2 Alto: diagnóstico N1 hasta 1 h, después N2; aviso al 75 % del SLA (4 h).\nP3 Medio: lo resuelve N1; N2 solo si hace falta (24 h).\nP4 Bajo: cola, sin escalamiento (72 h).\nCómo usarlo: tocá una luz o una celda de la matriz; P1 y P2 se pueden probar en el LAB.\nPor qué importa: escalar tarde rompe el SLA y escalar todo satura a N2. Saber elegir el nivel es el criterio que se espera de un operador N1. Te llevo al semáforo 👇',
+        'He escalates using the ITIL impact × urgency matrix:\nP1 Critical: to L2/L3 within 15 min, management notified at 30 min (1 h SLA).\nP2 High: L1 diagnosis up to 1 h, then L2; notify at 75% of the SLA (4 h).\nP3 Medium: L1 fixes it; L2 only if needed (24 h).\nP4 Low: queue, no escalation (72 h).\nHow to use it: tap a light or a matrix cell; P1 and P2 can be tried in the LAB.\nWhy it matters: escalating late breaks the SLA and escalating everything floods L2. Picking the right level is the judgment expected from an L1 operator. Taking you to the traffic light 👇'), chips: [chip.glossary(), chip.sim()] }; } },
+    { keys: ['flujo de trabajo', 'como es tu flujo', 'flujo', 'proceso', 'escal', 'triage', 'n2', 'n3', 'itil', 'incidente', 'workflow', 'process', 'incident', 'l2', 'l3'],
       answer: () => ({ text: L('Su flujo de trabajo tiene 4 pasos:\n1) Detección en dashboards (Grafana/Zabbix)\n2) Triage con ipconfig, ping, logs y SQL\n3) Ticket en Jira/Redmine con prioridad, impacto y evidencia\n4) Escalamiento a N2/N3 por chat y seguimiento hasta el cierre dentro del SLA.',
         'His workflow has 4 steps:\n1) Detection on dashboards (Grafana/Zabbix)\n2) Triage with ipconfig, ping, logs and SQL\n3) Jira/Redmine ticket with priority, impact and evidence\n4) Escalation to L2/L3 via chat and follow-up until closure within SLA.'), chips: [chip.sim(), chip.exp()] }) },
     { keys: ['caso', 'casos', 'ejemplo', 'case', 'cases', 'example'],
@@ -2183,7 +2216,7 @@ ${evidence}
       answer: () => ({ text: L('Sí: Manuel busca un rol de Operador de Monitoreo / NOC / Command Center, remoto, híbrido o presencial en Buenos Aires, con interés especial en fintech y banca. También toma proyectos freelance y de auditoría. Elegí "Propuesta laboral" o "Freelance / Auditoría" en el formulario 🚀', 'Yes: Manuel is looking for a Monitoring / NOC / Command Center Operator role, remote, hybrid or on-site in Buenos Aires, with a special interest in fintech and banking. He also takes freelance and audit projects. Choose "Job offer" or "Freelance / Audit" in the form 🚀'), chips: [chip.contact(), chip.cv()] }) },
     { keys: ['hola', 'buenas', 'hey', 'buen dia', 'que tal', 'hello', 'hi', 'good morning'], answer: () => ({ text: L('¡Hola! Soy Abi 🤖. Puedo contarte sobre Manuel o guiarte en el LAB de Monitoreo.', 'Hi! I am Abi 🤖. I can tell you about Manuel or guide you through the Monitoring LAB.'), chips: [chip.lab(), chip.exp(), chip.cases()] }) },
     { keys: ['gracias', 'genial', 'buenisimo', 'excelente', 'thanks', 'thank you', 'great', 'awesome'], answer: () => ({ text: L('¡De nada! Si te sirvió el perfil, Manuel estaría feliz de hablar con vos 😊', 'You are welcome! If the profile was useful, Manuel would be happy to talk 😊'), chips: [chip.contact(), chip.linkedin()] }) },
-    { keys: ['quien sos', 'que sos', 'abi', 'bot', 'ia', 'who are you', 'ai'], answer: () => ({ text: L('Soy Abi, un asistente hecho en JavaScript vanilla (sin servidores ni APIs). Conozco el perfil de Manuel y sigo en tiempo real lo que pasa en el LAB 😄', 'I am Abi, an assistant built with vanilla JavaScript (no servers or APIs). I know Manuel\'s profile and follow what happens in the LAB in real time 😄') }) }
+    { keys: ['quien sos', 'que sos', 'abi', 'bot', 'ia', 'who are you', 'ai'], answer: () => ({ text: L('Soy Abi, un asistente hecho en JavaScript vanilla (sin servidores ni APIs). Conozco el perfil de Manuel, sigo en tiempo real lo que pasa en el LAB y te explico el dashboard de Observabilidad, la consola y el semáforo de escalamiento 😄', 'I am Abi, an assistant built with vanilla JavaScript (no servers or APIs). I know Manuel\'s profile, follow what happens in the LAB in real time and can explain the Observability dashboard, the console and the escalation traffic light 😄'), chips: [chip.why(), chip.lab()] }) }
   ];
 
   // Puntúa cada respuesta por la cantidad de coincidencias (al inicio de palabra) y elige la mejor.
@@ -2219,7 +2252,7 @@ ${evidence}
     return div;
   }
 
-  const defaultChips = () => [chip.lab(), chip.sim(), chip.cases(), chip.exp(), chip.stack(), chip.cv(), chip.contact()];
+  const defaultChips = () => [chip.lab(), chip.sim(), chip.sema(), chip.obs(), chip.cases(), chip.exp(), chip.cv(), chip.contact()];
   let currentChips = null;
   function renderChips(list) {
     currentChips = list && list.length ? list : null;
@@ -2246,8 +2279,8 @@ ${evidence}
       typing.remove();
       const match = findAnswer(query);
       const res = match ? match.answer() : {
-        text: L('Esa no la sé 🤔. Probá preguntar por "experiencia", "casos", "stack", "qué hago en el LAB" o "contacto". Y si es algo puntual, Manuel te responde por el formulario.',
-          'I do not know that one 🤔. Try asking about "experience", "cases", "stack", "what do I do in the LAB" or "contact". For anything specific, Manuel will reply through the form.')
+        text: L('Esa no la sé 🤔. Probá preguntar por "experiencia", "casos", "stack", "qué hago en el LAB", "dashboard", "semáforo" o "contacto". Y si es algo puntual, Manuel te responde por el formulario.',
+          'I do not know that one 🤔. Try asking about "experience", "cases", "stack", "what do I do in the LAB", "dashboard", "traffic light" or "contact". For anything specific, Manuel will reply through the form.')
       };
       addAbiMsg('bot', res.text, res.link);
       renderChips(res.chips);
