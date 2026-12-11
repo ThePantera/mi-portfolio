@@ -70,7 +70,7 @@
   <!-- Tailwind CSS compilado (ver tailwind.config.js) + estilos propios -->
   <link rel="stylesheet" href="icons.css?v=20261120">
   <link rel="stylesheet" href="tailwind.css?v=20261120">
-  <link rel="stylesheet" href="style.css?v=20261211c">
+  <link rel="stylesheet" href="style.css?v=20261211d">
 </head>
 <body class="bg-cc-bg text-cc-text font-sans antialiased">
   <a href="#inicio" class="skip-link" data-en="Skip to content">Saltar al contenido</a>
@@ -86,6 +86,7 @@
       <nav id="navLinks" class="nav-links" aria-label="Navegación principal">
         <a href="#experiencia" class="nav-link" data-en="Experience">Experiencia</a>
         <a href="#flujo" class="nav-link" data-en="Workflow">Flujo</a>
+        <a href="#semaforo" class="nav-link" data-en="Escalation">Semáforo</a>
         <a href="#casos" class="nav-link" data-en="Cases">Casos</a>
         <a href="#lab" class="nav-link">LAB</a>
         <a href="#proyectos" class="nav-link" data-en="Project">Proyecto</a>
@@ -324,6 +325,97 @@ IT Monitoring &amp; Command Center Operator
       </ol>
     </section>
 
+    <!-- ============ SEMÁFORO DE ESCALAMIENTO ============ -->
+    <section id="semaforo" class="section sem-section">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-en="// escalation matrix · ITIL">// matriz de escalamiento · ITIL</span>
+        <h2 data-en="Escalation traffic light">Semáforo de escalamiento</h2>
+        <p data-en="How I decide when and to whom to escalate: priority comes from impact × urgency (ITIL matrix), and each level has its SLA times and its action. Pick a light or a matrix cell.">Cómo decido cuándo y a quién escalar: la prioridad sale de impacto × urgencia (matriz ITIL), y cada nivel tiene sus tiempos de SLA y su acción. Elegí una luz o una celda de la matriz.</p>
+      </div>
+
+      <div class="mx-auto max-w-7xl px-4 sm:px-6">
+        <div class="sem-grid reveal">
+          <!-- Semáforo -->
+          <div class="sem-col">
+            <div class="sem-housing" role="group" aria-label="Semáforo de escalamiento">
+              <button type="button" class="sem-lamp" data-lvl="P1" aria-pressed="true"><span class="sem-bulb" aria-hidden="true"></span><span class="sem-lbl"><b>P1</b> <span data-en="Critical">Crítico</span></span></button>
+              <button type="button" class="sem-lamp" data-lvl="P2" aria-pressed="false"><span class="sem-bulb" aria-hidden="true"></span><span class="sem-lbl"><b>P2</b> <span data-en="High">Alto</span></span></button>
+              <button type="button" class="sem-lamp" data-lvl="P3" aria-pressed="false"><span class="sem-bulb" aria-hidden="true"></span><span class="sem-lbl"><b>P3</b> <span data-en="Medium">Medio</span></span></button>
+              <button type="button" class="sem-lamp" data-lvl="P4" aria-pressed="false"><span class="sem-bulb" aria-hidden="true"></span><span class="sem-lbl"><b>P4</b> <span data-en="Low">Bajo</span></span></button>
+            </div>
+            <button type="button" id="semAuto" class="sem-auto" aria-pressed="true"><i class="fa-solid fa-play" aria-hidden="true"></i> <span id="semAutoLbl" data-en="Auto: on">Auto: on</span></button>
+          </div>
+
+          <!-- Ficha del nivel -->
+          <article id="semCard" class="sem-card panel" aria-live="polite">
+            <header class="sem-head">
+              <span id="semBadge" class="sem-badge">P1 · CRÍTICO</span>
+              <h3 id="semTitle"></h3>
+            </header>
+            <p id="semWhen" class="sem-when"></p>
+            <div class="sem-sla">
+              <div><span data-en="First response">Primera respuesta</span><b id="semResp"></b></div>
+              <div><span data-en="Resolution target">Resolución objetivo</span><b id="semRes"></b></div>
+              <div><span data-en="Updates">Actualizaciones</span><b id="semUpd"></b></div>
+            </div>
+            <!-- Línea de tiempo animada: cuándo escalo dentro del SLA -->
+            <div class="sem-timeline" aria-hidden="true">
+              <div class="sem-track"><span id="semFill" class="sem-fill"></span><span id="semDot" class="sem-dot"></span></div>
+              <ol id="semMarks" class="sem-marks"></ol>
+              <p id="semNow" class="sem-now"></p>
+            </div>
+            <div class="sem-cols">
+              <div>
+                <h4 data-en="Examples">Ejemplos</h4>
+                <ul id="semEx" class="sem-list"></ul>
+              </div>
+              <div>
+                <h4 data-en="What I do (L1)">Qué hago (N1)</h4>
+                <ol id="semSteps" class="sem-steps"></ol>
+              </div>
+            </div>
+            <div class="sem-esc">
+              <div><span data-en="Functional escalation">Escalamiento funcional</span><b id="semFunc"></b></div>
+              <div><span data-en="Hierarchical escalation">Escalamiento jerárquico</span><b id="semHier"></b></div>
+            </div>
+            <button type="button" id="semLab" class="case-lab mt-4" data-scenario="biocom"><i class="fa-solid fa-play" aria-hidden="true"></i> <span data-en="Try this level in the LAB">Probar este nivel en el LAB</span></button>
+          </article>
+
+          <!-- Matriz ITIL -->
+          <div class="sem-matrix panel">
+            <h3 class="sem-mtitle" data-en="ITIL priority matrix">Matriz de prioridad ITIL</h3>
+            <p class="sem-msub" data-en="Impact (how many are affected) × urgency (how fast the damage grows).">Impacto (a cuántos afecta) × urgencia (qué tan rápido crece el daño).</p>
+            <table class="sem-table">
+              <thead>
+                <tr><th scope="col"><span class="sr-only" data-en="Impact / urgency">Impacto / urgencia</span></th><th scope="col" data-en="High urg.">Urg. alta</th><th scope="col" data-en="Med. urg.">Urg. media</th><th scope="col" data-en="Low urg.">Urg. baja</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row" data-en="High impact">Impacto alto</th>
+                  <td><button type="button" class="sem-cell" data-lvl="P1" data-i="h" data-u="h">P1</button></td>
+                  <td><button type="button" class="sem-cell" data-lvl="P2" data-i="h" data-u="m">P2</button></td>
+                  <td><button type="button" class="sem-cell" data-lvl="P3" data-i="h" data-u="l">P3</button></td></tr>
+                <tr><th scope="row" data-en="Med. impact">Impacto medio</th>
+                  <td><button type="button" class="sem-cell" data-lvl="P2" data-i="m" data-u="h">P2</button></td>
+                  <td><button type="button" class="sem-cell" data-lvl="P3" data-i="m" data-u="m">P3</button></td>
+                  <td><button type="button" class="sem-cell" data-lvl="P4" data-i="m" data-u="l">P4</button></td></tr>
+                <tr><th scope="row" data-en="Low impact">Impacto bajo</th>
+                  <td><button type="button" class="sem-cell" data-lvl="P3" data-i="l" data-u="h">P3</button></td>
+                  <td><button type="button" class="sem-cell" data-lvl="P4" data-i="l" data-u="m">P4</button></td>
+                  <td><button type="button" class="sem-cell" data-lvl="P4" data-i="l" data-u="l">P4</button></td></tr>
+              </tbody>
+            </table>
+            <dl class="sem-defs">
+              <div><dt data-en="High impact">Impacto alto</dt><dd data-en="Whole organization, a critical service or many users/patients.">Toda la organización, un servicio crítico o muchos usuarios/pacientes.</dd></div>
+              <div><dt data-en="Medium impact">Impacto medio</dt><dd data-en="An area, a site or a group of users.">Un área, una sede o un grupo de usuarios.</dd></div>
+              <div><dt data-en="Low impact">Impacto bajo</dt><dd data-en="A single user or a non-critical service.">Un usuario o un servicio no crítico.</dd></div>
+              <div><dt data-en="High urgency">Urgencia alta</dt><dd data-en="No workaround; the damage grows by the minute.">Sin alternativa; el daño crece minuto a minuto.</dd></div>
+            </dl>
+            <p class="sem-note" data-en="Reference times based on ITIL practice: each organization sets its own in its SLA/OLA.">Tiempos de referencia basados en la práctica ITIL: cada organización fija los suyos en su SLA/OLA.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ CASOS REALES ============ -->
     <section id="casos" class="section bg-cc-panel/40">
       <div class="section-head reveal">
@@ -502,9 +594,9 @@ IT Monitoring &amp; Command Center Operator
                   <label class="field sm:col-span-2"><span data-en="Summary">Resumen</span><input id="jSummary" type="text" readonly></label>
                   <label class="field"><span data-en="Priority">Prioridad</span>
                     <select id="jPriority">
-                      <option value="P1" data-en="P1 - High (Service Down)">P1 - Alta (Servicio Caído)</option>
-                      <option value="P2" data-en="P2 - Medium (Degraded / Risk)">P2 - Media (Degradado / Riesgo)</option>
-                      <option value="P3" data-en="P3 - Low">P3 - Baja</option>
+                      <option value="P1" data-en="P1 - Critical (Service Down)">P1 - Crítica (Servicio Caído)</option>
+                      <option value="P2" data-en="P2 - High (Degraded / Risk)">P2 - Alta (Degradado / Riesgo)</option>
+                      <option value="P3" data-en="P3 - Medium">P3 - Media</option>
                     </select>
                   </label>
                   <label class="field"><span data-en="Impact">Impacto</span>
@@ -691,9 +783,9 @@ IT Monitoring &amp; Command Center Operator
                       <header class="gf-ph"><h5 data-en="Incidents by priority">Incidentes por prioridad</h5><i class="fa-solid fa-circle-info gf-info" title="Cantidad de incidentes abiertos por tramo, apilados por prioridad."></i></header>
                       <div class="obs-chart"><svg id="obsBars" class="obs-svg" role="img" aria-label="Incidentes"></svg></div>
                       <ul class="obs-legend">
-                        <li><span class="obs-key" data-p="P1"></span><span data-en="P1 High">P1 Alta</span></li>
-                        <li><span class="obs-key" data-p="P2"></span><span data-en="P2 Medium">P2 Media</span></li>
-                        <li><span class="obs-key" data-p="P3"></span><span data-en="P3 Low">P3 Baja</span></li>
+                        <li><span class="obs-key" data-p="P1"></span><span data-en="P1 Critical">P1 Crítica</span></li>
+                        <li><span class="obs-key" data-p="P2"></span><span data-en="P2 High">P2 Alta</span></li>
+                        <li><span class="obs-key" data-p="P3"></span><span data-en="P3 Medium">P3 Media</span></li>
                       </ul>
                     </article>
                     <article class="gf-panel">
@@ -994,6 +1086,6 @@ IT Monitoring &amp; Command Center Operator
   <a href="#inicio" class="back-to-top" id="backToTop" aria-label="Volver arriba"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
   <div id="alertFlash" class="alert-flash" aria-hidden="true"></div>
 
-  <script src="script.js?v=20261211c" defer></script>
+  <script src="script.js?v=20261211d" defer></script>
 </body>
 </html>

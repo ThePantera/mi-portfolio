@@ -1879,6 +1879,188 @@ ${evidence}
   };
 
   // ==========================================================
+  // 6i. SEMÁFORO DE ESCALAMIENTO (matriz ITIL impacto × urgencia + SLA)
+  // ==========================================================
+  const semSection = $('#semaforo');
+  const SEM = () => ({
+    P1: {
+      badge: L('P1 · CRÍTICO', 'P1 · CRITICAL'),
+      title: L('Servicio caído en producción', 'Production service down'),
+      when: L('Impacto alto y urgencia alta: el servicio no funciona para todos o para un proceso crítico, y no hay alternativa. Se escala de inmediato, sin esperar a terminar el diagnóstico.',
+        'High impact and high urgency: the service is down for everyone or for a critical process, with no workaround. I escalate right away, without waiting to finish the diagnosis.'),
+      resp: '15 min', res: '1 h', upd: L('cada 30 min', 'every 30 min'),
+      marks: [[0, '0', L('Detección', 'Detection')], [0.25, '15 min', L('Escalo N2/N3', 'Escalate L2/L3')], [0.5, '30 min', L('Aviso a jefatura', 'Notify management')], [1, '1 h', L('Vence SLA', 'SLA breach')]],
+      ex: [L('Aplicación de producción caída para todos (HTTP 500)', 'Production app down for everyone (HTTP 500)'), L('API de pagos o de turnos sin respuesta', 'Payments or appointments API not responding'), L('Caída de servidor o enlace que corta la atención', 'Server or link outage that stops operations')],
+      steps: [L('Valido en menos de 5 min: ping, health check y logs (descarto falso positivo).', 'Validate in under 5 min: ping, health check and logs (rule out a false positive).'),
+        L('Abro ticket P1 con evidencia y hora de detección.', 'Open a P1 ticket with evidence and detection time.'),
+        L('Escalo ya a N2/N3 por ticket + Teams/Slack y llamo a la guardia.', 'Escalate now to L2/L3 via ticket + Teams/Slack and call on-call.'),
+        L('Aviso a jefatura y áreas afectadas; actualizo cada 30 min hasta el cierre.', 'Notify management and affected areas; update every 30 min until closure.')],
+      func: L('Inmediato: N2 Infraestructura o N3 Desarrollo + guardia', 'Immediate: L2 Infrastructure or L3 Development + on-call'),
+      hier: L('A los 30 min sin solución: jefe de turno y gerente de servicio', 'At 30 min without a fix: shift lead and service manager'),
+      lab: 'biocom'
+    },
+    P2: {
+      badge: L('P2 · ALTO', 'P2 · HIGH'),
+      title: L('Servicio degradado o en riesgo', 'Service degraded or at risk'),
+      when: L('Impacto alto con urgencia media, o impacto medio con urgencia alta: el servicio anda lento o falla en parte, o va a caerse si nadie actúa. Diagnostico primero; si no se resuelve en N1, escalo.',
+        'High impact with medium urgency, or medium impact with high urgency: the service is slow or partly failing, or will go down if nobody acts. I diagnose first; if L1 cannot fix it, I escalate.'),
+      resp: '30 min', res: '4 h', upd: L('cada 1 h', 'every 1 h'),
+      marks: [[0, '0', L('Detección', 'Detection')], [0.25, '1 h', L('Escalo N2', 'Escalate L2')], [0.75, '3 h', L('Aviso (75 % SLA)', 'Notify (75% SLA)')], [1, '4 h', L('Vence SLA', 'SLA breach')]],
+      ex: [L('Disco de base de datos al 93 % (riesgo de caída)', 'Database disk at 93% (outage risk)'), L('Latencia alta sostenida en un servicio crítico', 'Sustained high latency on a critical service'), L('Un área o una sede sin servicio', 'One area or site without service')],
+      steps: [L('Valido y mido el impacto: cuántos usuarios y qué procesos.', 'Validate and measure impact: how many users and which processes.'),
+        L('Abro ticket P2 con evidencia (métricas, logs).', 'Open a P2 ticket with evidence (metrics, logs).'),
+        L('Diagnóstico N1 hasta 1 h; si no se resuelve, escalo a N2.', 'L1 diagnosis up to 1 h; if not fixed, escalate to L2.'),
+        L('Seguimiento cada 1 h; aviso a jefatura al 75 % del SLA.', 'Follow up every hour; notify management at 75% of the SLA.')],
+      func: L('A N2 si N1 no lo resuelve en 1 h', 'To L2 if L1 cannot fix it within 1 h'),
+      hier: L('Al 75 % del SLA (3 h): jefe de turno', 'At 75% of the SLA (3 h): shift lead'),
+      lab: 'sql'
+    },
+    P3: {
+      badge: L('P3 · MEDIO', 'P3 · MEDIUM'),
+      title: L('Falla acotada, con alternativa', 'Limited failure, with a workaround'),
+      when: L('Impacto medio con urgencia media, o impacto bajo con urgencia alta: afecta a un grupo chico y hay alternativa para seguir trabajando. Lo resuelvo en N1; escalo solo si hace falta.',
+        'Medium impact with medium urgency, or low impact with high urgency: it affects a small group and there is a workaround. I fix it in L1; I escalate only if needed.'),
+      resp: '2 h', res: '24 h', upd: L('cada 4 h', 'every 4 h'),
+      marks: [[0, '0', L('Registro', 'Logged')], [0.333, '8 h', L('Escalo N2 si sigue', 'L2 if still open')], [0.75, '18 h', L('Aviso si hay riesgo', 'Notify if at risk')], [1, '24 h', L('Vence SLA', 'SLA breach')]],
+      ex: [L('Error en una aplicación para un grupo, con workaround', 'App error for a group, with a workaround'), L('Impresora o equipo de un área fuera de servicio', 'Printer or device of one area out of service')],
+      steps: [L('Registro el ticket y doy la alternativa (workaround).', 'Log the ticket and provide the workaround.'),
+        L('Resuelvo en N1 con el procedimiento documentado.', 'Fix it in L1 with the documented procedure.'),
+        L('Escalo a N2 si necesita permisos o supera 8 h.', 'Escalate to L2 if it needs permissions or exceeds 8 h.')],
+      func: L('A N2 solo si requiere permisos o supera 8 h', 'To L2 only if it needs permissions or exceeds 8 h'),
+      hier: L('Solo si está por vencer el SLA', 'Only if the SLA is about to breach'),
+      lab: null
+    },
+    P4: {
+      badge: L('P4 · BAJO', 'P4 · LOW'),
+      title: L('Solicitud o consulta', 'Request or question'),
+      when: L('Impacto bajo y urgencia baja: un pedido, una consulta o una mejora que no frena la operación. Se atiende por orden en la cola, sin escalamiento.',
+        'Low impact and low urgency: a request, question or improvement that does not stop operations. It is handled in queue order, without escalation.'),
+      resp: '8 h', res: '72 h', upd: L('al cerrar', 'on closure'),
+      marks: [[0, '0', L('Registro', 'Logged')], [0.333, '24 h', L('Asigno a la cola', 'Assign to queue')], [1, '72 h', L('Vence SLA', 'SLA breach')]],
+      ex: [L('Alta o baja de usuario, blanqueo de clave', 'User provisioning or password reset'), L('Instalación de software o consulta', 'Software install or question'), L('Mejora o pedido que se puede programar', 'Improvement or request that can be scheduled')],
+      steps: [L('Registro la solicitud.', 'Log the request.'),
+        L('La resuelvo en N1 o la asigno a la cola del equipo dueño.', 'Fix it in L1 or assign it to the owner team queue.'),
+        L('Confirmo con el usuario al cerrar.', 'Confirm with the user on closure.')],
+      func: L('No; si es de otro equipo, va a su cola', 'No; if it belongs to another team, it goes to its queue'),
+      hier: L('No aplica', 'Not applicable'),
+      lab: null
+    }
+  });
+  const SEM_ORDER = ['P1', 'P2', 'P3', 'P4'];
+  const sem = { lvl: 'P1', auto: !prefersReducedMotion, visible: false, start: 0, raf: null, pick: null };
+
+  function renderSem(animate = true) {
+    if (!semSection) return;
+    const d = SEM()[sem.lvl];
+    semSection.dataset.lvl = sem.lvl;
+    $$('.sem-lamp').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lvl === sem.lvl)));
+    $$('.sem-cell').forEach(c => {
+      c.classList.toggle('lit', c.dataset.lvl === sem.lvl);
+      c.classList.toggle('pick', c === sem.pick);
+    });
+    $('#semBadge').textContent = d.badge;
+    $('#semTitle').textContent = d.title;
+    $('#semWhen').textContent = d.when;
+    $('#semResp').textContent = `≤ ${d.resp}`;
+    $('#semRes').textContent = `≤ ${d.res}`;
+    $('#semUpd').textContent = d.upd;
+    $('#semFunc').textContent = d.func;
+    $('#semHier').textContent = d.hier;
+    const fill = (sel, items) => {
+      const el = $(sel);
+      el.innerHTML = '';
+      items.forEach(t => { const li = document.createElement('li'); li.textContent = t; el.appendChild(li); });
+    };
+    fill('#semEx', d.ex);
+    fill('#semSteps', d.steps);
+    const marks = $('#semMarks');
+    marks.innerHTML = '';
+    d.marks.forEach(([at, time, label]) => {
+      const li = document.createElement('li');
+      li.style.left = `${at * 100}%`;
+      li.dataset.at = at;
+      li.innerHTML = '<b></b><span></span>';
+      li.firstChild.textContent = time;
+      li.lastChild.textContent = label;
+      marks.appendChild(li);
+    });
+    const labBtn = $('#semLab');
+    labBtn.style.display = d.lab ? '' : 'none';
+    if (d.lab) labBtn.dataset.scenario = d.lab;
+    const card = $('#semCard');
+    if (animate && !prefersReducedMotion) {
+      card.classList.remove('swap');
+      void card.offsetWidth;
+      card.classList.add('swap');
+    }
+    sem.start = performance.now();
+    drawSemProgress(prefersReducedMotion ? 1 : 0);
+  }
+  function drawSemProgress(p) {
+    $('#semFill').style.width = `${p * 100}%`;
+    $('#semDot').style.left = `${p * 100}%`;
+    let reached = null;
+    $$('#semMarks li').forEach(li => {
+      const on = +li.dataset.at <= p + 1e-6;
+      li.classList.toggle('on', on);
+      if (on) reached = li;
+    });
+    const now = $('#semNow');
+    const txt = reached ? `→ ${reached.firstChild.textContent} · ${reached.lastChild.textContent}` : '';
+    if (now && now.textContent !== txt) now.textContent = txt;
+  }
+  // Bucle de animación: la bolita recorre el SLA y prende cada hito; en modo automático pasa al nivel siguiente
+  const SEM_RUN = 5200;
+  const SEM_HOLD = 1600;
+  function semLoop(now) {
+    sem.raf = null;
+    if (!sem.visible || prefersReducedMotion) return;
+    const el = now - sem.start;
+    drawSemProgress(Math.min(1, el / SEM_RUN));
+    if (el > SEM_RUN + SEM_HOLD) {
+      if (sem.auto) {
+        sem.lvl = SEM_ORDER[(SEM_ORDER.indexOf(sem.lvl) + 1) % SEM_ORDER.length];
+        sem.pick = null;
+        renderSem();
+      } else {
+        sem.start = now;
+      }
+    }
+    sem.raf = requestAnimationFrame(semLoop);
+  }
+  function semKick() { if (!sem.raf && sem.visible && !prefersReducedMotion) sem.raf = requestAnimationFrame(semLoop); }
+  function setSemAuto(on) {
+    sem.auto = on;
+    const b = $('#semAuto');
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('i').className = on ? 'fa-solid fa-play' : 'fa-solid fa-rotate-left';
+    $('#semAutoLbl').textContent = on ? L('Auto: on', 'Auto: on') : L('Auto: off', 'Auto: off');
+  }
+  function pickSem(lvl, cell) {
+    setSemAuto(false);
+    sem.lvl = lvl;
+    sem.pick = cell || null;
+    renderSem();
+  }
+
+  if (semSection) {
+    $$('.sem-lamp').forEach(b => b.addEventListener('click', () => pickSem(b.dataset.lvl)));
+    $$('.sem-cell').forEach(c => c.addEventListener('click', () => pickSem(c.dataset.lvl, c)));
+    $('#semAuto').addEventListener('click', () => { setSemAuto(!sem.auto); if (sem.auto) sem.start = performance.now(); });
+    if (prefersReducedMotion) $('#semAuto').style.display = 'none';
+    // Solo anima mientras la sección está en pantalla
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        sem.visible = entries[0].isIntersecting;
+        if (sem.visible) { sem.start = performance.now(); semKick(); }
+      }, { threshold: 0.2 }).observe(semSection);
+    }
+    setSemAuto(sem.auto);
+    renderSem(false);
+    langListeners.push(() => { setSemAuto(sem.auto); renderSem(false); });
+  }
+
+  // ==========================================================
   // 7. ASISTENTE ABI (chat, contexto del LAB, acciones y bilingüe)
   // ==========================================================
   const abiLog = $('#abiLog');
@@ -1956,6 +2138,9 @@ ${evidence}
         if (lab.phase === 'idle') return { text: L('Todavía no hay incidentes. Primero simulá una caída.', 'There are no incidents yet. Simulate an outage first.'), chips: [chip.sim()] };
         gotoTab('jira'); return { text: L(`Te llevé al ticket MON-${lab.ticketNum}.`, `I took you to ticket MON-${lab.ticketNum}.`) };
       } },
+    { keys: ['semaforo', 'escalamiento', 'cuando escal', 'prioridad', 'impacto', 'urgencia', 'sla', 'traffic light', 'escalation', 'when to escalate', 'priority', 'impact', 'urgency'],
+      answer: () => { setTimeout(() => scrollToEl($('#semaforo')), 900); return { text: L('Escala según la matriz ITIL de impacto × urgencia:\nP1 Crítico: escala a N2/N3 en ≤ 15 min y avisa a jefatura a los 30 min (SLA 1 h).\nP2 Alto: diagnóstico N1 hasta 1 h, después N2; aviso al 75 % del SLA (4 h).\nP3 Medio: lo resuelve N1; N2 solo si hace falta (24 h).\nP4 Bajo: cola, sin escalamiento (72 h).\nTe llevo al semáforo 👇',
+        'He escalates using the ITIL impact × urgency matrix:\nP1 Critical: to L2/L3 within 15 min, management notified at 30 min (1 h SLA).\nP2 High: L1 diagnosis up to 1 h, then L2; notify at 75% of the SLA (4 h).\nP3 Medium: L1 fixes it; L2 only if needed (24 h).\nP4 Low: queue, no escalation (72 h).\nTaking you to the traffic light 👇') }; } },
     { keys: ['flujo', 'proceso', 'escal', 'triage', 'n2', 'n3', 'itil', 'incidente', 'workflow', 'process', 'incident', 'l2', 'l3'],
       answer: () => ({ text: L('Su flujo de trabajo tiene 4 pasos:\n1) Detección en dashboards (Grafana/Zabbix)\n2) Triage con ipconfig, ping, logs y SQL\n3) Ticket en Jira/Redmine con prioridad, impacto y evidencia\n4) Escalamiento a N2/N3 por chat y seguimiento hasta el cierre dentro del SLA.',
         'His workflow has 4 steps:\n1) Detection on dashboards (Grafana/Zabbix)\n2) Triage with ipconfig, ping, logs and SQL\n3) Jira/Redmine ticket with priority, impact and evidence\n4) Escalation to L2/L3 via chat and follow-up until closure within SLA.'), chips: [chip.sim(), chip.exp()] }) },
