@@ -70,7 +70,7 @@
   <!-- Tailwind CSS compilado (ver tailwind.config.js) + estilos propios -->
   <link rel="stylesheet" href="icons.css?v=20261120">
   <link rel="stylesheet" href="tailwind.css?v=20261120">
-  <link rel="stylesheet" href="style.css?v=20261211b">
+  <link rel="stylesheet" href="style.css?v=20261211c">
 </head>
 <body class="bg-cc-bg text-cc-text font-sans antialiased">
   <a href="#inicio" class="skip-link" data-en="Skip to content">Saltar al contenido</a>
@@ -531,7 +531,7 @@ IT Monitoring &amp; Command Center Operator
                 <p id="evidenceHint" class="mt-2 font-mono text-xs"></p>
                 <div class="mt-4 flex flex-wrap gap-3">
                   <button type="submit" id="escalateBtn" class="btn-primary"><i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> <span data-en="Escalate Ticket">Escalar Ticket</span></button>
-                  <button type="button" id="resolveBtn" class="btn-ghost hidden"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-en="Simulate resolution by the team">Simular resolución del equipo</span></button>
+                  <button type="button" id="resolveBtn" class="btn-ghost hidden"><i class="fa-solid fa-terminal" aria-hidden="true"></i> <span data-en="Simulate resolution by the team (console)">Simular resolución del equipo (consola)</span></button>
                   <button type="button" id="resetBtn" class="btn-ghost hidden"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> <span data-en="Reset scenario">Reiniciar escenario</span></button>
                 </div>
                 <div id="chatMsg" class="chat-msg mt-5 hidden" aria-live="polite"></div>
@@ -568,6 +568,10 @@ IT Monitoring &amp; Command Center Operator
               </div>
               <div class="terminal">
                 <div id="termOut" class="term-out" aria-live="polite"><span class="t-muted">Last login: Command Center L1 · read-only session</span></div>
+                <form id="termForm" class="term-line" autocomplete="off">
+                  <label for="termInput" id="termPrompt" class="t-cyan">ops@srv-app-biocom:~$</label>
+                  <input id="termInput" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="go" placeholder="help" maxlength="300">
+                </form>
               </div>
               <div class="mt-3 flex flex-wrap items-center gap-3">
                 <button type="button" id="attachEvidenceBtn" class="btn-primary hidden"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> <span data-en="Attach evidence to ticket">Adjuntar evidencia al ticket</span></button>
@@ -990,6 +994,6 @@ IT Monitoring &amp; Command Center Operator
   <a href="#inicio" class="back-to-top" id="backToTop" aria-label="Volver arriba"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
   <div id="alertFlash" class="alert-flash" aria-hidden="true"></div>
 
-  <script src="script.js?v=20261211b" defer></script>
+  <script src="script.js?v=20261211c" defer></script>
 </body>
 </html>

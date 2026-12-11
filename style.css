@@ -397,6 +397,14 @@ button.gf-btn:hover { border-color: var(--axis); background: #15233a; }
 .cmd-btn:hover { border-color: var(--ok); color: var(--ok); }
 .terminal { background: #03060a; border: 1px solid var(--line); border-radius: 10px; padding: 14px; height: 300px; overflow: auto; }
 .term-out { font-family: var(--mono); font-size: 12px; line-height: 1.7; color: #b8c7d6; white-space: pre-wrap; word-break: break-word; }
+.terminal { display: flex; flex-direction: column; cursor: text; }
+.term-line { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-family: var(--mono); font-size: 12px; line-height: 1.7; }
+.term-line label { flex: none; white-space: nowrap; }
+.term-line input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #fff; font: inherit; caret-color: var(--cyan); padding: 0; }
+.term-line input::placeholder { color: #3d5068; }
+.term-line input:disabled { opacity: .5; }
+.terminal:focus-within { border-color: rgba(34, 211, 238, .45); }
+@media (max-width: 640px) { .term-line input { font-size: 16px; } }
 .t-cyan { color: var(--cyan); } .t-ok { color: var(--ok); } .t-err { color: #f87171; } .t-warn { color: #fbbf24; } .t-muted { color: #7489a0; } .t-white { color: #fff; }
 
 /* Event log */

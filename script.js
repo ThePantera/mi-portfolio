@@ -319,6 +319,18 @@ document.addEventListener('DOMContentLoaded', () => {
       triage: L('Triage: la app no llega a la base de datos por el puerto 1433', 'Triage: the app cannot reach the database on port 1433'),
       wrongTeam: L('Devs: el código no cambió y la app no llega a la BD por red. Corresponde a Infraestructura, reasignar.', 'Devs: no code changes and the app cannot reach the DB over the network. This belongs to Infrastructure, please reassign.'),
       resolving: L('Infra N2: regla de firewall restaurada hacia sql-prod-01:1433, reiniciando pool de conexiones', 'Infra L2: firewall rule to sql-prod-01:1433 restored, restarting connection pool'),
+      fix: {
+        runbook: 'RB-NET-014',
+        prompt: 'Enable-NetFirewallRule -DisplayName "APP-to-SQL-1433"; Restart-WebAppPool -Name "BiocomPool"',
+        lines: () => [
+          ['t-white', L('Regla de firewall "APP-to-SQL-1433" habilitada.', 'Firewall rule "APP-to-SQL-1433" enabled.')],
+          ['t-white', L('Pool de aplicaciones "BiocomPool" reiniciado.', 'Application pool "BiocomPool" restarted.')],
+          ['t-muted', 'Test-NetConnection sql-prod-01 -Port 1433'],
+          ['t-ok', 'TcpTestSucceeded : True'],
+          ['t-muted', 'curl https://srv-app-biocom/health'],
+          ['t-ok', '200 OK · 0.084s']
+        ]
+      },
       console: {
         api: {
           prompt: 'curl -s -o /dev/null -w "%{http_code} %{time_total}s" https://srv-app-biocom/health',
@@ -406,6 +418,17 @@ document.addEventListener('DOMContentLoaded', () => {
       triage: L('Triage: la PC de Cardiología tiene red, el servidor Holter no responde', 'Triage: the Cardiology PC has network, the Holter server does not respond'),
       wrongTeam: L('Devs: el servidor no responde ni a ping, es un problema de infraestructura. Reasignar a Infra N2.', 'Devs: the server does not even answer ping, this is an infrastructure issue. Reassign to Infra L2.'),
       resolving: L('Infra N2: servidor Holter reiniciado (servicio HolterSync detenido), sincronizando estudios en cola', 'Infra L2: Holter server restarted (HolterSync service was stopped), syncing queued studies'),
+      fix: {
+        runbook: 'RB-SRV-022',
+        prompt: 'Restart-Service -Name HolterSync -Force; Get-Service HolterSync',
+        lines: () => [
+          ['t-white', 'Status   Name         DisplayName'],
+          ['t-white', '------   ----         -----------'],
+          ['t-ok', 'Running  HolterSync   Holter Sync Service'],
+          ['t-muted', L('Sincronizando estudios en cola…', 'Syncing queued studies…')],
+          ['t-ok', L('✔ 14/14 estudios sincronizados', '✔ 14/14 studies synced')]
+        ]
+      },
       console: {
         api: {
           prompt: 'curl -s -m 10 https://srv-holter-01:8080/status',
@@ -493,6 +516,17 @@ document.addEventListener('DOMContentLoaded', () => {
       triage: L('Triage: el log de transacciones ocupa 180 GB', 'Triage: the transaction log takes 180 GB'),
       wrongTeam: L('Devs: no es un problema de la aplicación, es espacio en disco del servidor. Reasignar a Infra N2 (DBA).', 'Devs: not an application issue, it is server disk space. Reassign to Infra L2 (DBA).'),
       resolving: L('Infra N2 (DBA): backup del log de transacciones y liberación de espacio en curso', 'Infra L2 (DBA): transaction log backup and space reclaim in progress'),
+      fix: {
+        runbook: 'RB-DBA-007',
+        prompt: 'sqlcmd -S sql-prod-01 -Q "BACKUP LOG ClinicaDB TO DISK=\'F:\\Backup\\ClinicaDB_log.trn\'; DBCC SHRINKFILE (ClinicaDB_log, 2048)"',
+        lines: () => [
+          ['t-white', 'Processed 412806 pages for database \'ClinicaDB\', file \'ClinicaDB_log\'.'],
+          ['t-white', 'BACKUP LOG successfully processed 412806 pages in 38.214 seconds.'],
+          ['t-white', 'DBCC execution completed.'],
+          ['t-muted', 'Get-PSDrive E'],
+          ['t-ok', L('Disco E: 93 % → 58 % usado', 'Disk E: 93% → 58% used')]
+        ]
+      },
       console: {
         api: {
           prompt: 'curl -s -o /dev/null -w "%{http_code} %{time_total}s" https://srv-app-biocom/health',
@@ -566,6 +600,17 @@ document.addEventListener('DOMContentLoaded', () => {
       triage: L('Triage: tras limpiar la caché la memoria vuelve a subir', 'Triage: memory climbs again after the cache cleanup'),
       wrongTeam: L('Infra: el servidor tiene recursos y la red está OK; la memoria la consume la aplicación. Reasignar a Devs N3.', 'Infra: the server has resources and the network is fine; the application is consuming the memory. Reassign to Devs L3.'),
       resolving: L('Devs N3: hotfix de pérdida de memoria desplegado, reiniciando instancias', 'Devs L3: memory leak hotfix deployed, restarting instances'),
+      fix: {
+        runbook: 'RB-APP-031',
+        prompt: 'kubectl -n prod set image deployment/api-turnos api=registry.local/api-turnos:2.4.1-hotfix && kubectl -n prod rollout status deployment/api-turnos',
+        lines: () => [
+          ['t-white', 'deployment.apps/api-turnos image updated'],
+          ['t-white', 'Waiting for deployment "api-turnos" rollout to finish: 1 of 3 updated replicas are available...'],
+          ['t-white', 'Waiting for deployment "api-turnos" rollout to finish: 2 of 3 updated replicas are available...'],
+          ['t-ok', 'deployment "api-turnos" successfully rolled out'],
+          ['t-ok', L('MEM 46 % · caché 51 %', 'MEM 46% · cache 51%')]
+        ]
+      },
       console: {
         api: {
           prompt: 'curl -s -o /dev/null -w "%{http_code} %{time_total}s" https://api-turnos/health',
@@ -695,6 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#jiraBadge').classList.toggle('hidden', !['detected', 'ticket'].includes(lab.phase));
     if ($('#obsBadge')) $('#obsBadge').classList.toggle('hidden', !incidentActive());
     $('#consoleHost').textContent = incidentActive() ? sc().host : 'srv-app-biocom';
+    if (typeof setTermPrompt === 'function') setTermPrompt();
   }
 
   function renderDashHint() {
@@ -1001,9 +1047,11 @@ ${evidence}
     });
   }
 
+  // La resolución se hace desde la consola: el equipo resolutor manda el comando del runbook,
+  // queda escrito en la línea de comandos y se ejecuta con Enter.
   const resolveBtn = $('#resolveBtn');
-  if (resolveBtn) {
-    resolveBtn.addEventListener('click', () => {
+  function resolveIncident() {
+    {
       if (lab.phase !== 'escalated') return;
       const scen = sc();
       const s = svcBy(scen.svc);
@@ -1025,9 +1073,13 @@ ${evidence}
         renderDashHint();
         updateGlobal();
         updateSteps();
+        appendLine('t-ok', L(`✔ ${scen.host} operativo · MON-${lab.ticketNum} resuelto`, `✔ ${scen.host} operational · MON-${lab.ticketNum} resolved`));
+        appendLine('t-muted', L('→ Mirá el impacto en la pestaña 4 · Observabilidad.', '→ See the impact in tab 4 · Observability.'));
+        setTermPrompt();
       }, 2600);
-    });
+    }
   }
+  if (resolveBtn) resolveBtn.addEventListener('click', () => prepareFix());
 
   function resetScenario(silent) {
     obsHook.reset();
@@ -1114,6 +1166,99 @@ ${evidence}
   }
 
   $$('.cmd-btn').forEach(btn => btn.addEventListener('click', () => runCommand(btn.dataset.cmd)));
+
+  // Línea de comandos de la consola
+  const termForm = $('#termForm');
+  const termInput = $('#termInput');
+  const termPromptEl = $('#termPrompt');
+  const normCmd = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+  function setTermPrompt() {
+    if (!termPromptEl) return;
+    const host = incidentActive() ? sc().host : 'srv-app-biocom';
+    termPromptEl.textContent = `ops@${host}:~$`;
+    if (lab.phase !== 'escalated' && lab.fixReady) { lab.fixReady = false; termInput.value = ''; }
+  }
+  // Paso 1: el botón "Simular resolución del equipo" lleva a la consola con el comando ya escrito
+  function prepareFix() {
+    if (lab.phase !== 'escalated' || !termInput) return;
+    const scen = sc();
+    const team = teams()[lab.escalatedTeam || scen.team];
+    gotoTab('console');
+    setTermPrompt();
+    if (!lab.fixReady) {
+      lab.fixReady = true;
+      appendLine('t-warn', L(`# ${team.name} aprobó el runbook ${scen.fix.runbook} para MON-${lab.ticketNum}.`, `# ${team.name} approved runbook ${scen.fix.runbook} for MON-${lab.ticketNum}.`));
+      appendLine('t-warn', L('# Sesión con permisos elevados por 15 min. Revisá el comando y presioná Enter para ejecutarlo.', '# Elevated session for 15 min. Review the command and press Enter to run it.'));
+      addEvent('INFO', L(`${team.name}: runbook ${scen.fix.runbook} listo en la consola`, `${team.name}: runbook ${scen.fix.runbook} ready in the console`));
+    }
+    termInput.value = scen.fix.prompt;
+    termInput.focus({ preventScroll: true });
+    termInput.setSelectionRange(termInput.value.length, termInput.value.length);
+    const panel = $('#panel-console');
+    if (panel) scrollToEl(panel);
+  }
+  // Comandos que se pueden escribir a mano (equivalen a los botones)
+  const TYPED = [
+    [/^(cls|clear)$/, 'clear'], [/^(ipconfig|ping)\b/, 'ping'], [/^(nslookup|resolve-dnsname)\b/, 'dns'],
+    [/^(tracert|traceroute)\b/, 'tracert'], [/^(test-netconnection|telnet|nc)\b/, 'port'], [/^curl\b/, 'api'],
+    [/^(get-service|sc query|systemctl)\b/, 'svc'], [/^(top|get-counter|get-psdrive|df)\b/, 'res'],
+    [/^(get-content|tail|type)\b/, 'log'], [/^(sqlcmd|select)\b/, 'sql'], [/^get-aduser\b/, 'ad']
+  ];
+  function runFix() {
+    const scen = sc();
+    const host = scen.host;
+    const lines = scen.fix.lines();
+    termBusy = true;
+    termInput.disabled = true;
+    $$('.cmd-btn').forEach(b => { b.disabled = true; });
+    appendLine('t-cyan', `ops@${host}:~$ ${scen.fix.prompt}`);
+    termInput.value = '';
+    lab.fixReady = false;
+    let i = 0;
+    const next = () => {
+      if (i < lines.length) {
+        appendLine(lines[i][0], lines[i][1]);
+        i++;
+        setTimeout(next, prefersReducedMotion ? 0 : 320);
+        return;
+      }
+      termBusy = false;
+      termInput.disabled = false;
+      $$('.cmd-btn').forEach(b => { b.disabled = false; });
+      addEvent('INFO', L(`Runbook ${scen.fix.runbook} ejecutado en ${host}`, `Runbook ${scen.fix.runbook} executed on ${host}`));
+      resolveIncident();
+    };
+    setTimeout(next, prefersReducedMotion ? 0 : 260);
+  }
+  if (termForm) {
+    termForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (termBusy) return;
+      const raw = termInput.value.trim();
+      if (!raw) return;
+      if (lab.phase === 'escalated' && lab.fixReady && normCmd(raw) === normCmd(sc().fix.prompt)) { runFix(); return; }
+      const cmd = normCmd(raw);
+      if (cmd === 'help' || cmd === 'ayuda') {
+        appendLine('t-cyan', `${termPromptEl.textContent} ${raw}`);
+        appendLine('t-white', L('Comandos: ipconfig, ping, nslookup, tracert, Test-NetConnection, curl, Get-Service, Get-Counter, Get-Content, sqlcmd, Get-ADUser, cls', 'Commands: ipconfig, ping, nslookup, tracert, Test-NetConnection, curl, Get-Service, Get-Counter, Get-Content, sqlcmd, Get-ADUser, cls'));
+        termInput.value = '';
+        return;
+      }
+      const hit = TYPED.find(([re]) => re.test(cmd));
+      termInput.value = '';
+      if (hit) { runCommand(hit[1]); return; }
+      appendLine('t-cyan', `${termPromptEl.textContent} ${raw}`);
+      appendLine('t-err', L(`"${raw.split(' ')[0]}" no se reconoce como comando. Escribí help para ver la lista.`, `"${raw.split(' ')[0]}" is not recognized as a command. Type help for the list.`));
+      if (lab.phase === 'escalated' && lab.fixReady) appendLine('t-muted', L('↑ Flecha arriba recupera el comando del runbook.', '↑ Arrow up brings back the runbook command.'));
+    });
+    termInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' && lab.phase === 'escalated' && lab.fixReady) {
+        e.preventDefault();
+        termInput.value = sc().fix.prompt;
+      }
+    });
+    if (terminal) terminal.addEventListener('click', () => { if (!window.getSelection().toString()) termInput.focus({ preventScroll: true }); });
+  }
 
   if (attachBtn) {
     attachBtn.addEventListener('click', () => {
