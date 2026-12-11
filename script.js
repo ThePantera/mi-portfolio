@@ -1241,6 +1241,7 @@ ${evidence}
       if (cmd === 'help' || cmd === 'ayuda') {
         appendLine('t-cyan', `${termPromptEl.textContent} ${raw}`);
         appendLine('t-white', L('Comandos: ipconfig, ping, nslookup, tracert, Test-NetConnection, curl, Get-Service, Get-Counter, Get-Content, sqlcmd, Get-ADUser, cls', 'Commands: ipconfig, ping, nslookup, tracert, Test-NetConnection, curl, Get-Service, Get-Counter, Get-Content, sqlcmd, Get-ADUser, cls'));
+        appendLine('t-muted', L('¿Qué significa cada uno? Preguntale a Abi, por ejemplo: "¿qué es nslookup?"', 'What does each one mean? Ask Abi, for example: "what is nslookup?"'));
         termInput.value = '';
         return;
       }
@@ -2089,8 +2090,96 @@ ${evidence}
     fix: () => L('¿Cómo lo resuelvo?', 'How do I resolve it?'),
     why: () => L('¿Para qué sirve el LAB?', 'What is the LAB for?'),
     glossary: () => L('¿Qué es MTTA y MTTR?', 'What are MTTA and MTTR?'),
+    cmds: () => L('Ver todos los comandos', 'See all commands'),
     linkedin: () => 'LinkedIn'
   };
+
+  // Diccionario de comandos: Abi explica qué es cada uno, para qué sirve, un ejemplo y su uso en el LAB.
+  // a = alias que lo detectan (en minúsculas y sin tildes); es/en = [qué es, para qué sirve, ejemplo, en el LAB].
+  const CMD_DOCS = [
+    { n: 'CMD', a: ['cmd', 'cmd.exe', 'simbolo del sistema', 'command prompt'],
+      es: ['El Símbolo del sistema de Windows: la consola clásica donde se escriben comandos de texto en lugar de usar ventanas y clics.', 'Diagnóstico rápido sin interfaz gráfica: red (ipconfig, ping, tracert, nslookup), servicios (sc query) y archivos (type).', 'Win + R → cmd → Enter.', 'La Consola de Diagnóstico simula una terminal: escribí help para ver los comandos.'],
+      en: ['The Windows Command Prompt: the classic console where you type text commands instead of using windows and clicks.', 'Quick diagnosis without a GUI: network (ipconfig, ping, tracert, nslookup), services (sc query) and files (type).', 'Win + R → cmd → Enter.', 'The Diagnostics Console simulates a terminal: type help to see the commands.'] },
+    { n: 'PowerShell', a: ['powershell', 'pwsh', 'cmdlet'],
+      es: ['La consola y lenguaje de scripting moderno de Windows. Sus comandos (cmdlets) tienen forma Verbo-Sustantivo: Get-Service, Restart-Service, Get-ADUser.', 'Administrar servidores, servicios y Active Directory, y automatizar tareas repetitivas con scripts.', 'Get-Service -Name HolterSync', 'Los runbooks de resolución del LAB están escritos en PowerShell.'],
+      en: ['The modern Windows console and scripting language. Its commands (cmdlets) follow a Verb-Noun pattern: Get-Service, Restart-Service, Get-ADUser.', 'Managing servers, services and Active Directory, and automating repetitive tasks with scripts.', 'Get-Service -Name HolterSync', 'The LAB resolution runbooks are written in PowerShell.'] },
+    { n: 'ipconfig', a: ['ipconfig', 'flushdns'],
+      es: ['Muestra la configuración de red del equipo: dirección IP, máscara, puerta de enlace (gateway) y servidores DNS.', 'Es el primer chequeo de conectividad: ¿el equipo tiene una IP válida? ¿qué gateway y DNS usa? ipconfig /flushdns borra la caché de DNS.', 'ipconfig /all', 'Botón "ipconfig + ping" en la Consola de Diagnóstico.'],
+      en: ['Shows the machine\'s network settings: IP address, subnet mask, default gateway and DNS servers.', 'It is the first connectivity check: does the machine have a valid IP? Which gateway and DNS does it use? ipconfig /flushdns clears the DNS cache.', 'ipconfig /all', '"ipconfig + ping" button in the Diagnostics Console.'] },
+    { n: 'ping', a: ['ping', 'icmp', 'latencia de red'],
+      es: ['Envía paquetes de eco (ICMP) a un equipo y mide si responde y cuánto tarda, en milisegundos.', 'Saber si un servidor está vivo, si hay pérdida de paquetes y si la latencia es normal. Ojo: que no responda no siempre es una caída, porque un firewall puede bloquear el ping.', 'ping srv-sql-01 -n 4', 'Botón "ipconfig + ping" o escribí ping en la consola.'],
+      en: ['Sends echo packets (ICMP) to a host and measures whether it answers and how long it takes, in milliseconds.', 'Knowing whether a server is alive, whether packets are lost and whether latency is normal. Note: no reply is not always an outage, since a firewall can block ping.', 'ping srv-sql-01 -n 4', '"ipconfig + ping" button, or type ping in the console.'] },
+    { n: 'nslookup', a: ['nslookup', 'resolve-dnsname', 'dns'],
+      es: ['Consulta al DNS, el servicio que traduce nombres (app.empresa.local) a direcciones IP.', 'Descubrir si el problema es de resolución de nombres: el servidor funciona, pero el nombre no resuelve o apunta a una IP equivocada.', 'nslookup app.biocom.local', 'Botón nslookup en la Consola de Diagnóstico.'],
+      en: ['Queries DNS, the service that translates names (app.company.local) into IP addresses.', 'Finding out whether the problem is name resolution: the server works, but the name does not resolve or points to the wrong IP.', 'nslookup app.biocom.local', 'nslookup button in the Diagnostics Console.'] },
+    { n: 'tracert', a: ['tracert', 'traceroute'],
+      es: ['Muestra cada salto (router) por el que pasa el tráfico hasta el destino y cuánto tarda cada uno.', 'Ubicar en qué tramo de la red se corta o se pone lento: la LAN, el enlace del proveedor o el destino.', 'tracert 10.0.4.20', 'Botón tracert en la Consola de Diagnóstico.'],
+      en: ['Shows each hop (router) the traffic goes through to reach the destination and how long each takes.', 'Locating which part of the network drops or slows down: the LAN, the provider link or the destination.', 'tracert 10.0.4.20', 'tracert button in the Diagnostics Console.'] },
+    { n: 'Test-NetConnection', a: ['test-netconnection', 'telnet', 'test de puerto', 'puerto', 'port test', 'port'],
+      es: ['Cmdlet de PowerShell que prueba si un puerto TCP está abierto en un equipo. Un puerto es la "puerta" por la que escucha cada servicio (SQL Server usa el 1433, la web el 443).', 'Comprobar si el servicio escucha o si un firewall lo bloquea. El ping puede responder y el puerto estar cerrado.', 'Test-NetConnection srv-sql-01 -Port 1433', 'Botón "Test de puerto". En el escenario Biocom, la caída es justamente una regla de firewall que bloquea el 1433.'],
+      en: ['PowerShell cmdlet that tests whether a TCP port is open on a host. A port is the "door" each service listens on (SQL Server uses 1433, the web 443).', 'Checking whether the service is listening or a firewall blocks it. Ping can answer while the port is closed.', 'Test-NetConnection srv-sql-01 -Port 1433', '"Port test" button. In the Biocom scenario, the outage is exactly a firewall rule blocking 1433.'] },
+    { n: 'curl', a: ['curl', 'health check', 'healthcheck', 'api', 'http'],
+      es: ['Herramienta para hacer pedidos HTTP desde la consola. Una API es la interfaz por la que se comunican los sistemas, y un health check es una dirección que responde si el servicio está sano.', 'Ver el código de respuesta (200 OK, 500 error interno, 503 no disponible) y cuánto tarda la API. Postman hace lo mismo con interfaz gráfica.', 'curl -I https://api.turnos.local/health', 'Botón "Health check de API" en la Consola de Diagnóstico.'],
+      en: ['A tool to make HTTP requests from the console. An API is the interface systems use to talk to each other, and a health check is an address that answers whether the service is healthy.', 'Seeing the response code (200 OK, 500 internal error, 503 unavailable) and how long the API takes. Postman does the same with a GUI.', 'curl -I https://api.turnos.local/health', '"API health check" button in the Diagnostics Console.'] },
+    { n: 'Get-Service', a: ['get-service', 'sc query', 'systemctl', 'estado del servicio', 'service status'],
+      es: ['Muestra si un servicio de Windows está en ejecución (Running) o detenido (Stopped). En CMD el equivalente es sc query y en Linux systemctl status.', 'Confirmar si el proceso que hace funcionar una aplicación está corriendo antes de escalar.', 'Get-Service -Name HolterSync', 'Botón "Estado del servicio" en la Consola de Diagnóstico.'],
+      en: ['Shows whether a Windows service is Running or Stopped. The CMD equivalent is sc query and on Linux systemctl status.', 'Confirming whether the process that runs an application is up before escalating.', 'Get-Service -Name HolterSync', '"Service status" button in the Diagnostics Console.'] },
+    { n: 'Get-Counter / Get-PSDrive', a: ['get-counter', 'get-psdrive', 'top', 'uso de cpu', 'cpu'],
+      es: ['Get-Counter lee los contadores de rendimiento de Windows (CPU, memoria) y Get-PSDrive muestra el espacio libre en los discos. En Linux se usan top y df.', 'Detectar saturación: CPU al 100 %, memoria que no se libera o un disco casi lleno.', "Get-Counter '\\Processor(_Total)\\% Processor Time'", 'Botón "CPU / memoria / disco" en la Consola de Diagnóstico.'],
+      en: ['Get-Counter reads Windows performance counters (CPU, memory) and Get-PSDrive shows free disk space. On Linux, top and df are used.', 'Spotting saturation: CPU at 100%, memory that is not released or a nearly full disk.', "Get-Counter '\\Processor(_Total)\\% Processor Time'", '"CPU / memory / disk" button in the Diagnostics Console.'] },
+    { n: 'Logs (Get-Content)', a: ['get-content', 'tail', 'logs', 'log'],
+      es: ['Un log es el registro de eventos y errores que escribe una aplicación o un servidor. Get-Content (PowerShell), type (CMD) o tail (Linux) lo muestran; con -Tail y -Wait se sigue en vivo.', 'Encontrar el error exacto y la hora en que empezó: es la mejor evidencia para adjuntar al ticket.', 'Get-Content C:\\logs\\app.log -Tail 50 -Wait', 'Botón "Verificar Log de Caída" en la Consola de Diagnóstico.'],
+      en: ['A log is the record of events and errors an application or server writes. Get-Content (PowerShell), type (CMD) or tail (Linux) show it; with -Tail and -Wait you follow it live.', 'Finding the exact error and when it started: it is the best evidence to attach to the ticket.', 'Get-Content C:\\logs\\app.log -Tail 50 -Wait', '"Check Outage Log" button in the Diagnostics Console.'] },
+    { n: 'SQL / sqlcmd', a: ['sqlcmd', 'sql', 'select', 'cql', 'consulta sql', 'query', 'base de datos', 'database'],
+      es: ['SQL es el lenguaje para consultar bases de datos. sqlcmd es la herramienta de consola de SQL Server, y SELECT lee datos sin modificarlos.', 'Validar que la base responde, revisar el espacio de los archivos y verificar registros (por ejemplo, datos de pacientes mal cargados) antes de corregirlos.', 'sqlcmd -S srv-sql-01 -Q "SELECT name, state_desc FROM sys.databases"', 'Botón "Ejecutar Consulta de Diagnóstico" o escribí sqlcmd en la consola.'],
+      en: ['SQL is the language to query databases. sqlcmd is SQL Server\'s console tool, and SELECT reads data without changing it.', 'Checking that the database answers, reviewing file space and verifying records (for example, wrongly loaded patient data) before fixing them.', 'sqlcmd -S srv-sql-01 -Q "SELECT name, state_desc FROM sys.databases"', '"Run SQL Diagnostic Query" button, or type sqlcmd in the console.'] },
+    { n: 'Get-ADUser', a: ['get-aduser', 'unlock-adaccount', 'active directory', 'usuario en ad', 'ad'],
+      es: ['Active Directory es el directorio de Windows donde están los usuarios, grupos y permisos de la empresa. Get-ADUser consulta una cuenta.', 'Ver si una cuenta está bloqueada, deshabilitada o con la clave vencida antes de desbloquearla (Unlock-ADAccount) o blanquear la clave.', 'Get-ADUser jperez -Properties LockedOut, PasswordExpired', 'Botón "Usuario en AD" en la Consola de Diagnóstico.'],
+      en: ['Active Directory is the Windows directory that holds the company\'s users, groups and permissions. Get-ADUser looks up an account.', 'Checking whether an account is locked, disabled or has an expired password before unlocking it (Unlock-ADAccount) or resetting the password.', 'Get-ADUser jperez -Properties LockedOut, PasswordExpired', '"AD user check" button in the Diagnostics Console.'] },
+    { n: 'cls / clear', a: ['cls', 'clear'],
+      es: ['Limpia la pantalla de la consola (cls en CMD, clear en PowerShell y Linux).', 'Empezar con la pantalla limpia; no borra nada del sistema.', 'cls', 'Botón clear en la Consola de Diagnóstico.'],
+      en: ['Clears the console screen (cls in CMD, clear in PowerShell and Linux).', 'Starting with a clean screen; it deletes nothing from the system.', 'cls', 'clear button in the Diagnostics Console.'] },
+    { n: 'Enable-NetFirewallRule', a: ['enable-netfirewallrule', 'regla de firewall', 'firewall'],
+      es: ['Cmdlet de PowerShell que activa una regla del firewall de Windows.', 'Volver a permitir un tráfico que quedó bloqueado, por ejemplo de la aplicación al SQL por el puerto 1433.', 'Enable-NetFirewallRule -DisplayName "APP-to-SQL-1433"', 'Runbook RB-NET-014 del escenario Biocom.'],
+      en: ['PowerShell cmdlet that enables a Windows firewall rule.', 'Allowing traffic that got blocked again, for example from the application to SQL on port 1433.', 'Enable-NetFirewallRule -DisplayName "APP-to-SQL-1433"', 'Runbook RB-NET-014 in the Biocom scenario.'] },
+    { n: 'Restart-WebAppPool', a: ['restart-webapppool', 'app pool', 'apppool', 'iis'],
+      es: ['Reinicia un grupo de aplicaciones (App Pool) de IIS, el proceso que corre una aplicación web .NET.', 'Liberar memoria o recuperar una aplicación colgada sin reiniciar todo el servidor.', 'Restart-WebAppPool -Name "BiocomPool"', 'Segunda parte del runbook RB-NET-014 (Biocom).'],
+      en: ['Restarts an IIS application pool (App Pool), the process that runs a .NET web application.', 'Freeing memory or recovering a hung application without rebooting the whole server.', 'Restart-WebAppPool -Name "BiocomPool"', 'Second part of runbook RB-NET-014 (Biocom).'] },
+    { n: 'Restart-Service', a: ['restart-service'],
+      es: ['Detiene y vuelve a iniciar un servicio de Windows; -Force incluye los servicios que dependen de él.', 'Recuperar un servicio caído o colgado de forma controlada.', 'Restart-Service -Name HolterSync -Force', 'Runbook RB-SRV-022 del escenario Holter.'],
+      en: ['Stops and starts a Windows service again; -Force includes the services that depend on it.', 'Recovering a down or hung service in a controlled way.', 'Restart-Service -Name HolterSync -Force', 'Runbook RB-SRV-022 in the Holter scenario.'] },
+    { n: 'BACKUP LOG / DBCC SHRINKFILE', a: ['backup log', 'dbcc', 'shrinkfile', 'log de transacciones', 'transaction log'],
+      es: ['Comandos de SQL Server. BACKUP LOG respalda el log de transacciones y permite reutilizar su espacio; DBCC SHRINKFILE achica el archivo en disco.', 'Liberar espacio cuando el disco del SQL está casi lleno. Solo lo ejecuta el DBA o un runbook aprobado, nunca a ciegas.', 'BACKUP LOG [HIS] TO DISK = \'...\'; DBCC SHRINKFILE (HIS_log, 2048)', 'Runbook RB-DBA-007 del escenario de disco SQL.'],
+      en: ['SQL Server commands. BACKUP LOG backs up the transaction log so its space can be reused; DBCC SHRINKFILE shrinks the file on disk.', 'Freeing space when the SQL disk is almost full. Only the DBA or an approved runbook runs it, never blindly.', 'BACKUP LOG [HIS] TO DISK = \'...\'; DBCC SHRINKFILE (HIS_log, 2048)', 'Runbook RB-DBA-007 in the SQL disk scenario.'] },
+    { n: 'kubectl', a: ['kubectl', 'kubernetes', 'rollout', 'hotfix', 'deploy'],
+      es: ['La consola de Kubernetes, la plataforma que corre aplicaciones en contenedores. set image cambia la versión de la aplicación y rollout status muestra si el despliegue terminó bien.', 'Publicar un hotfix (corrección urgente) y verificar que quedó funcionando.', 'kubectl -n prod rollout status deploy/turnos-api', 'Runbook RB-APP-031 del escenario de memoria y caché.'],
+      en: ['The Kubernetes console, the platform that runs applications in containers. set image changes the application version and rollout status shows whether the deployment finished well.', 'Shipping a hotfix (urgent fix) and checking it is working.', 'kubectl -n prod rollout status deploy/turnos-api', 'Runbook RB-APP-031 in the memory and cache scenario.'] }
+  ];
+  const CMD_INTENT = /(significa|diferencia|difference|compar|\bvs\b|versus|cuando uso|cuando se usa|when do i use|significado|que es|que son|que seria|para que (sirve|sirven|se usa|es)|que hace|que hacen|como se usa|como funciona|explica|explicame|definicion|mean|meaning|what is|what are|what does|what do|how do i use|explain|define)/;
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function findCmds(q) {
+    if (/event log|registro de eventos/.test(q)) return [];
+    const hits = [];
+    CMD_DOCS.forEach(d => {
+      const pos = d.a.map(al => q.search(new RegExp(`(^|[^a-z0-9-])${escRe(al)}($|[^a-z0-9-])`))).filter(p => p >= 0);
+      if (pos.length) hits.push({ d, at: Math.min(...pos) });
+    });
+    return hits.sort((x, y) => x.at - y.at).slice(0, 2).map(h => h.d);
+  }
+  function cmdAnswer(list, q) {
+    const parts = list.map(d => {
+      const [what, use, ex, lab] = d[lang] || d.es;
+      return L(`🖥️ ${d.n}\n• Qué es: ${what}\n• Para qué sirve: ${use}\n• Ejemplo: ${ex}\n• En el LAB: ${lab}`,
+        `🖥️ ${d.n}\n• What it is: ${what}\n• What it is for: ${use}\n• Example: ${ex}\n• In the LAB: ${lab}`);
+    });
+    if (/\bcql\b/.test(q)) parts.unshift(L('Si escribiste CQL, seguramente es SQL. (CQL es el lenguaje de la base Cassandra; no se usa en el LAB.)', 'If you typed CQL, it is most likely SQL. (CQL is the Cassandra database language; it is not used in the LAB.)'));
+    return { text: parts.join('\n\n'), chips: [chip.console(), chip.cmds()] };
+  }
+  function cmdList() {
+    const es = lang !== 'en';
+    const rows = CMD_DOCS.map(d => `• ${d.n}: ${(es ? d.es : d.en)[0].split('. ')[0].replace(/\.$/, '')}.`);
+    return { text: L('Estos son los comandos de la consola y de los runbooks del LAB:\n', 'These are the console and runbook commands in the LAB:\n') + rows.join('\n') + L('\n\nPreguntame "¿qué significa ping?" o "¿para qué sirve sqlcmd?" y te lo explico con un ejemplo.', '\n\nAsk me "what does ping mean?" or "what is sqlcmd for?" and I will explain it with an example.'), chips: [chip.console()] };
+  }
 
   function labGuide() {
     const scen = sc();
@@ -2165,6 +2254,7 @@ ${evidence}
     { keys: ['event log', 'registro de eventos', 'linea de tiempo', 'timeline', 'eventos'],
       answer: () => ({ text: L('A la derecha del LAB está el Event Log: cada alerta, ticket, escalamiento y resolución queda registrada con su hora, como en una herramienta de monitoreo. Abajo, la línea de tiempo marca en qué paso va el incidente: Detección, Triage, Ticket, Escalado y Resuelto. Documentar cada paso es lo que después permite auditar y mejorar.',
         'On the right of the LAB is the Event Log: every alert, ticket, escalation and resolution is recorded with its time, like in a monitoring tool. Below, the timeline shows which step the incident is at: Detect, Triage, Ticket, Escalated and Resolved. Documenting each step is what later allows auditing and improving.'), chips: [chip.lab()] }) },
+    { keys: ['ver todos los comandos', 'todos los comandos', 'lista de comandos', 'que comandos', 'comandos', 'see all commands', 'all commands', 'commands'], answer: cmdList },
     { keys: ['ir a la consola', 'consola', 'log', 'diagnostico', 'console', 'go to console'], answer: () => { gotoTab('console'); return { text: L('Te llevé a la Consola de Diagnóstico. Tenés botones (logs, SQL, health check de API, ipconfig + ping, nslookup, tracert, estado del servicio y recursos) y también podés escribir comandos: probá "help". Lo que encontrás se adjunta al ticket como evidencia.', 'I took you to the Diagnostics Console. There are buttons (logs, SQL, API health check, ipconfig + ping, nslookup, tracert, service status and resources) and you can also type commands: try "help". What you find is attached to the ticket as evidence.') }; } },
     { keys: ['abrir ticket', 'ir a tickets', 'ticket', 'jira', 'open ticket', 'go to tickets'], answer: () => {
         if (lab.phase === 'detected') { openIncident(); return { text: L('Abrí el ticket en Jira con los datos precargados según el escenario.', 'I opened the Jira ticket with the data prefilled for this scenario.'), chips: [chip.lab()] }; }
@@ -2216,7 +2306,7 @@ ${evidence}
       answer: () => ({ text: L('Sí: Manuel busca un rol de Operador de Monitoreo / NOC / Command Center, remoto, híbrido o presencial en Buenos Aires, con interés especial en fintech y banca. También toma proyectos freelance y de auditoría. Elegí "Propuesta laboral" o "Freelance / Auditoría" en el formulario 🚀', 'Yes: Manuel is looking for a Monitoring / NOC / Command Center Operator role, remote, hybrid or on-site in Buenos Aires, with a special interest in fintech and banking. He also takes freelance and audit projects. Choose "Job offer" or "Freelance / Audit" in the form 🚀'), chips: [chip.contact(), chip.cv()] }) },
     { keys: ['hola', 'buenas', 'hey', 'buen dia', 'que tal', 'hello', 'hi', 'good morning'], answer: () => ({ text: L('¡Hola! Soy Abi 🤖. Puedo contarte sobre Manuel o guiarte en el LAB de Monitoreo.', 'Hi! I am Abi 🤖. I can tell you about Manuel or guide you through the Monitoring LAB.'), chips: [chip.lab(), chip.exp(), chip.cases()] }) },
     { keys: ['gracias', 'genial', 'buenisimo', 'excelente', 'thanks', 'thank you', 'great', 'awesome'], answer: () => ({ text: L('¡De nada! Si te sirvió el perfil, Manuel estaría feliz de hablar con vos 😊', 'You are welcome! If the profile was useful, Manuel would be happy to talk 😊'), chips: [chip.contact(), chip.linkedin()] }) },
-    { keys: ['quien sos', 'que sos', 'abi', 'bot', 'ia', 'who are you', 'ai'], answer: () => ({ text: L('Soy Abi, un asistente hecho en JavaScript vanilla (sin servidores ni APIs). Conozco el perfil de Manuel, sigo en tiempo real lo que pasa en el LAB y te explico el dashboard de Observabilidad, la consola y el semáforo de escalamiento 😄', 'I am Abi, an assistant built with vanilla JavaScript (no servers or APIs). I know Manuel\'s profile, follow what happens in the LAB in real time and can explain the Observability dashboard, the console and the escalation traffic light 😄'), chips: [chip.why(), chip.lab()] }) }
+    { keys: ['quien sos', 'que sos', 'abi', 'bot', 'ia', 'who are you', 'ai'], answer: () => ({ text: L('Soy Abi, un asistente hecho en JavaScript vanilla (sin servidores ni APIs). Conozco el perfil de Manuel, sigo en tiempo real lo que pasa en el LAB y te explico el dashboard de Observabilidad, los comandos de la consola y el semáforo de escalamiento 😄', 'I am Abi, an assistant built with vanilla JavaScript (no servers or APIs). I know Manuel\'s profile, follow what happens in the LAB in real time and can explain the Observability dashboard, the console commands and the escalation traffic light 😄'), chips: [chip.why(), chip.lab()] }) }
   ];
 
   // Puntúa cada respuesta por la cantidad de coincidencias (al inicio de palabra) y elige la mejor.
@@ -2224,6 +2314,10 @@ ${evidence}
   function findAnswer(query) {
     const q = normalize(query);
     lastQuery = q;
+    const cmds = findCmds(q);
+    if (cmds.length && (CMD_INTENT.test(q) || q.replace(/[^a-z0-9 -]/g, ' ').trim().split(/\s+/).length <= 2)) {
+      return { answer: () => cmdAnswer(cmds, q) };
+    }
     let best = null;
     let bestScore = 0;
     abiKnowledge.forEach(item => {
