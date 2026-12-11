@@ -43,7 +43,18 @@ const ATTR_EN = {
   'Enviar': 'Send',
   'Visitas totales': 'Total visits',
   'Servicio': 'Service',
-  'Rango de tiempo': 'Time range'
+  'Rango de tiempo': 'Time range',
+  'Cada celda es un tramo del rango. El último tramo incluye el estado en vivo del LAB.': 'Each cell is a slot of the range. The last slot includes the live LAB status.',
+  'Cantidad de incidentes abiertos por tramo, apilados por prioridad.': 'Incidents opened per slot, stacked by priority.',
+  'Latencia de cada servicio, la misma que muestran las tarjetas del Dashboard. Las líneas verticales son anotaciones de los incidentes del LAB.': 'Latency of each service, the same the Dashboard cards show. Vertical lines are annotations of the LAB incidents.',
+  'Minutos de caída (P1) de cada servicio en el rango.': 'Outage minutes (P1) of each service in the range.',
+  'Minutos de caída que el SLO de 99,9 % permite en el rango, y cuánto queda.': 'Outage minutes the 99.9% SLO allows in the range, and how much is left.',
+  'Modo TV (pantalla completa)': 'TV mode (full screen)',
+  'Tickets de incidente abiertos en el rango, por prioridad.': 'Incident tickets opened in the range, by priority.',
+  'Tickets resueltos dentro del tiempo: P1 ≤ 1 h, P2 ≤ 4 h, P3 ≤ 24 h. Objetivo: 95 %.': 'Tickets resolved in time: P1 ≤ 1 h, P2 ≤ 4 h, P3 ≤ 24 h. Target: 95%.',
+  'Tiempo medio desde la detección hasta el escalamiento al equipo resolutor.': 'Mean time from detection to escalation to the resolver team.',
+  'Tiempo medio desde la detección hasta la resolución.': 'Mean time from detection to resolution.',
+  'Tiempo sin caídas (P1) sobre el tiempo total del rango. Objetivo (SLO): 99,9 %.': 'Time without outages (P1) over the total time of the range. Target (SLO): 99.9%.'
 };
 doc.querySelectorAll('[aria-label], [title]').forEach(el => {
   ['aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v && ATTR_EN[v]) el.setAttribute(a, ATTR_EN[v]); });

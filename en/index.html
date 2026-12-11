@@ -109,7 +109,7 @@
   <!-- Tailwind CSS compilado (ver tailwind.config.js) + estilos propios -->
   <link rel="stylesheet" href="../icons.css?v=20261120">
   <link rel="stylesheet" href="../tailwind.css?v=20261120">
-  <link rel="stylesheet" href="../style.css?v=20261211">
+  <link rel="stylesheet" href="../style.css?v=20261211b">
 </head>
 <body class="bg-cc-bg text-cc-text font-sans antialiased">
   <a href="#inicio" class="skip-link" data-en="Skip to content">Skip to content</a>
@@ -614,16 +614,29 @@ IT Monitoring &amp; Command Center Operator
 
             <!-- WIDGET 4: OBSERVABILIDAD (dashboard estilo Grafana, conectado al simulador) -->
             <div class="tab-panel hidden" role="tabpanel" id="panel-obs" aria-labelledby="tab-obs">
-              <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h3 class="widget-title"><i class="fa-solid fa-chart-area text-orange-400" aria-hidden="true"></i> <span data-en="Grafana · NOC Overview / Service monitoring">Grafana · NOC Overview / Service monitoring</span></h3>
-                  <p class="widget-sub" data-en="Demo data + live LAB incidents · what you simulate in tabs 1-3 shows up here">Demo data + live LAB incidents · what you simulate in tabs 1-3 shows up here</p>
+              <!-- Barra superior: ruta del dashboard, selector de tiempo, refresco y modo TV -->
+              <div class="gf-top">
+                <nav class="gf-crumbs" aria-label="Dashboard">
+                  <i class="fa-solid fa-chart-area" aria-hidden="true"></i>
+                  <span>Dashboards</span><span class="sep">/</span><span>NOC</span><span class="sep">/</span><b data-en="Service Overview · Production">Service Overview · Production</b>
+                  <span class="obs-demo"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> <span data-en="DEMO DATA">DEMO DATA</span></span>
+                </nav>
+                <div class="gf-actions">
+                  <div class="gf-picker">
+                    <button type="button" id="obsRangeBtn" class="gf-btn" aria-haspopup="true" aria-expanded="false" aria-controls="obsRangeMenu"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span id="obsRangeLbl" data-en="Last 30 days">Last 30 days</span> <span class="gf-tz">UTC-03</span> <i class="fa-solid fa-chevron-right gf-caret" aria-hidden="true"></i></button>
+                    <ul id="obsRangeMenu" class="gf-menu" hidden="">
+                      <li><button type="button" data-range="1" aria-pressed="false" data-en="Last 24 hours">Last 24 hours</button></li>
+                      <li><button type="button" data-range="7" aria-pressed="false" data-en="Last 7 days">Last 7 days</button></li>
+                      <li><button type="button" data-range="30" aria-pressed="true" data-en="Last 30 days">Last 30 days</button></li>
+                    </ul>
+                  </div>
+                  <span class="gf-btn gf-static" title="Auto-refresh"><span class="obs-live-dot" aria-hidden="true"></span> <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 2s</span>
+                  <button type="button" id="obsKiosk" class="gf-btn" title="TV mode (full screen)"><i class="fa-solid fa-display" aria-hidden="true"></i> <span id="obsKioskLbl" data-en="TV mode">TV mode</span></button>
                 </div>
-                <span class="obs-demo"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> <span data-en="DEMO DATA">DEMO DATA</span></span>
               </div>
-              <!-- Variables y rango, en una sola fila como en Grafana -->
-              <div class="obs-toolbar">
-                <label class="obs-var"><span>$servicio</span>
+              <!-- Variables del dashboard -->
+              <div class="gf-vars">
+                <label class="gf-var"><span data-en="service">service</span>
                   <select id="obsService" aria-label="Service">
                     <option value="all" data-en="All">All</option>
                     <option value="web" data-en="Web Server 01">Web Server 01</option>
@@ -634,77 +647,111 @@ IT Monitoring &amp; Command Center Operator
                     <option value="turnos" data-en="Appointments API">Appointments API</option>
                   </select>
                 </label>
-                <div class="obs-range" role="group" aria-label="Time range">
-                  <button type="button" data-range="1" aria-pressed="false" data-en="Last 24 h">Last 24 h</button>
-                  <button type="button" data-range="7" aria-pressed="false" data-en="7 days">7 days</button>
-                  <button type="button" data-range="30" aria-pressed="true" data-en="30 days">30 days</button>
-                </div>
-                <span class="obs-live"><span class="obs-live-dot" aria-hidden="true"></span> <span data-en="Refresh 2s">Refresh 2s</span></span>
+                <span class="gf-var"><span data-en="environment">environment</span><b data-en="production">production</b></span>
+                <span class="gf-var"><span>datasource</span><b>Zabbix · Jira</b></span>
               </div>
 
-              <!-- Fila 1: stats -->
-              <dl id="obsStats" class="obs-stats">
-                <div class="obs-stat"><dt data-en="Availability">Availability</dt><dd id="obsAvail">—</dd><span class="obs-stat-sub" id="obsAvailSub"></span></div>
-                <div class="obs-stat"><dt data-en="Incidents">Incidents</dt><dd id="obsCount">—</dd><span class="obs-stat-sub" id="obsCountSub"></span></div>
-                <div class="obs-stat"><dt data-en="Avg MTTA">Avg MTTA</dt><dd id="obsMtta">—</dd><span class="obs-stat-sub" data-en="detection → escalation">detection → escalation</span></div>
-                <div class="obs-stat"><dt data-en="Avg MTTR">Avg MTTR</dt><dd id="obsMttr">—</dd><span class="obs-stat-sub" data-en="detection → resolved">detection → resolved</span></div>
-                <div class="obs-stat"><dt data-en="SLA met">SLA met</dt><dd id="obsSla">—</dd><span class="obs-stat-sub" data-en="P1 ≤ 1 h · P2 ≤ 4 h · P3 ≤ 24 h">P1 ≤ 1 h · P2 ≤ 4 h · P3 ≤ 24 h</span></div>
-              </dl>
-
-              <!-- Fila 2: latencia en vivo -->
-              <section class="obs-panel" aria-labelledby="obsLatTitle">
-                <header class="obs-panel-head">
-                  <h4 id="obsLatTitle" data-en="Response latency · live (last 60 s)">Response latency · live (last 60 s)</h4>
-                  <span class="obs-unit">ms</span>
-                </header>
-                <div class="obs-chart" id="obsLatWrap">
-                  <svg id="obsLat" class="obs-svg" viewBox="0 0 640 200" preserveAspectRatio="none" role="img" aria-label="Latencia"></svg>
+              <!-- FILA: RESUMEN -->
+              <section class="gf-row">
+                <h4 class="gf-row-title"><button type="button" class="gf-row-head" aria-expanded="true"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span data-en="Overview">Overview</span> <small data-en="(6 panels)">(6 panels)</small></button></h4>
+                <div class="gf-row-body gf-stats">
+                  <article class="gf-panel gf-stat" id="stAvail">
+                    <header class="gf-ph"><h5 data-en="Availability">Availability</h5><i class="fa-solid fa-circle-info gf-info" title="Time without outages (P1) over the total time of the range. Target (SLO): 99.9%."></i></header>
+                    <div class="gf-stat-val">—</div><div class="gf-stat-delta"></div>
+                    <svg class="gf-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  </article>
+                  <article class="gf-panel gf-stat" id="stBudget">
+                    <header class="gf-ph"><h5 data-en="Error budget left">Error budget left</h5><i class="fa-solid fa-circle-info gf-info" title="Outage minutes the 99.9% SLO allows in the range, and how much is left."></i></header>
+                    <div class="gf-stat-val">—</div>
+                    <div class="gf-bar" aria-hidden="true"><span></span></div>
+                    <div class="gf-stat-delta"></div>
+                  </article>
+                  <article class="gf-panel gf-stat" id="stSla">
+                    <header class="gf-ph"><h5 data-en="SLA met">SLA met</h5><i class="fa-solid fa-circle-info gf-info" title="Tickets resolved in time: P1 ≤ 1 h, P2 ≤ 4 h, P3 ≤ 24 h. Target: 95%."></i></header>
+                    <svg class="gf-gauge" viewBox="0 0 120 74" role="img" aria-label="SLA"></svg>
+                    <div class="gf-stat-delta"></div>
+                  </article>
+                  <article class="gf-panel gf-stat" id="stCount">
+                    <header class="gf-ph"><h5 data-en="Incidents">Incidents</h5><i class="fa-solid fa-circle-info gf-info" title="Incident tickets opened in the range, by priority."></i></header>
+                    <div class="gf-stat-val">—</div><div class="gf-stat-delta"></div>
+                    <svg class="gf-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  </article>
+                  <article class="gf-panel gf-stat" id="stMtta">
+                    <header class="gf-ph"><h5 data-en="Avg MTTA">Avg MTTA</h5><i class="fa-solid fa-circle-info gf-info" title="Mean time from detection to escalation to the resolver team."></i></header>
+                    <div class="gf-stat-val">—</div><div class="gf-stat-delta"></div>
+                    <svg class="gf-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  </article>
+                  <article class="gf-panel gf-stat" id="stMttr">
+                    <header class="gf-ph"><h5 data-en="Avg MTTR">Avg MTTR</h5><i class="fa-solid fa-circle-info gf-info" title="Mean time from detection to resolution."></i></header>
+                    <div class="gf-stat-val">—</div><div class="gf-stat-delta"></div>
+                    <svg class="gf-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  </article>
                 </div>
-                <ul id="obsLatLegend" class="obs-legend"></ul>
               </section>
 
-              <div class="obs-row">
-                <!-- Fila 3a: state timeline -->
-                <section class="obs-panel" aria-labelledby="obsStateTitle">
-                  <header class="obs-panel-head">
-                    <h4 id="obsStateTitle" data-en="Service status over time">Service status over time</h4>
-                  </header>
-                  <div id="obsState" class="obs-state" role="img" aria-label="Estado"></div>
-                  <ul class="obs-legend">
-                    <li><span class="obs-key" data-s="ok"></span>OK</li>
-                    <li><span class="obs-key" data-s="warn"></span><span data-en="Degraded">Degraded</span></li>
-                    <li><span class="obs-key" data-s="crit"></span><span data-en="Down">Down</span></li>
-                  </ul>
-                </section>
-                <!-- Fila 3b: incidentes por prioridad -->
-                <section class="obs-panel" aria-labelledby="obsBarsTitle">
-                  <header class="obs-panel-head">
-                    <h4 id="obsBarsTitle" data-en="Incidents by priority">Incidents by priority</h4>
-                  </header>
-                  <div class="obs-chart">
-                    <svg id="obsBars" class="obs-svg" viewBox="0 0 400 180" preserveAspectRatio="none" role="img" aria-label="Incidentes"></svg>
-                  </div>
-                  <ul class="obs-legend">
-                    <li><span class="obs-key" data-p="P1"></span><span data-en="P1 High">P1 High</span></li>
-                    <li><span class="obs-key" data-p="P2"></span><span data-en="P2 Medium">P2 Medium</span></li>
-                    <li><span class="obs-key" data-p="P3"></span><span data-en="P3 Low">P3 Low</span></li>
-                  </ul>
-                </section>
-              </div>
+              <!-- FILA: RENDIMIENTO -->
+              <section class="gf-row">
+                <h4 class="gf-row-title"><button type="button" class="gf-row-head" aria-expanded="true"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span data-en="Performance">Performance</span> <small data-en="(1 panel)">(1 panel)</small></button></h4>
+                <div class="gf-row-body">
+                  <article class="gf-panel">
+                    <header class="gf-ph"><h5 id="obsLatTitle" data-en="Response latency · real time">Response latency · real time</h5><span class="gf-unit">ms · 60 s</span><i class="fa-solid fa-circle-info gf-info" title="Latency of each service, the same the Dashboard cards show. Vertical lines are annotations of the LAB incidents."></i></header>
+                    <div class="obs-chart"><svg id="obsLat" class="obs-svg" role="img" aria-label="Latencia"></svg></div>
+                    <div class="gf-legend-wrap">
+                      <table class="gf-legend">
+                        <thead><tr><th scope="col" data-en="Series">Series</th><th scope="col" data-en="Mean">Mean</th><th scope="col" data-en="Max">Max</th><th scope="col" data-en="Last">Last</th></tr></thead>
+                        <tbody id="obsLatLegend"></tbody>
+                      </table>
+                    </div>
+                  </article>
+                </div>
+              </section>
 
-              <!-- Fila 4: tabla de incidentes -->
-              <section class="obs-panel" aria-labelledby="obsTableTitle">
-                <header class="obs-panel-head">
-                  <h4 id="obsTableTitle" data-en="Latest incidents">Latest incidents</h4>
-                  <span class="obs-unit" id="obsTableCount"></span>
-                </header>
-                <div class="obs-table-wrap">
-                  <table class="obs-table">
-                    <thead><tr>
-                      <th scope="col">Ticket</th><th scope="col" data-en="Service">Service</th><th scope="col" data-en="Priority">Priority</th><th scope="col" data-en="Start">Start</th><th scope="col">MTTA</th><th scope="col">MTTR</th><th scope="col">SLA</th><th scope="col" data-en="Status">Status</th>
-                    </tr></thead>
-                    <tbody id="obsTable"></tbody>
-                  </table>
+              <!-- FILA: INCIDENTES -->
+              <section class="gf-row">
+                <h4 class="gf-row-title"><button type="button" class="gf-row-head" aria-expanded="true"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span data-en="Incidents">Incidents</span> <small data-en="(4 panels)">(4 panels)</small></button></h4>
+                <div class="gf-row-body">
+                  <article class="gf-panel">
+                    <header class="gf-ph"><h5 id="obsStateTitle" data-en="Service status over time">Service status over time</h5><i class="fa-solid fa-circle-info gf-info" title="Each cell is a slot of the range. The last slot includes the live LAB status."></i></header>
+                    <div id="obsState" class="obs-state" role="img" aria-label="Estado"></div>
+                    <ul class="obs-legend">
+                      <li><span class="obs-key" data-s="ok"></span>OK</li>
+                      <li><span class="obs-key" data-s="warn"></span><span data-en="Degraded">Degraded</span></li>
+                      <li><span class="obs-key" data-s="crit"></span><span data-en="Down">Down</span></li>
+                    </ul>
+                  </article>
+                  <div class="obs-row">
+                    <article class="gf-panel">
+                      <header class="gf-ph"><h5 data-en="Incidents by priority">Incidents by priority</h5><i class="fa-solid fa-circle-info gf-info" title="Incidents opened per slot, stacked by priority."></i></header>
+                      <div class="obs-chart"><svg id="obsBars" class="obs-svg" role="img" aria-label="Incidentes"></svg></div>
+                      <ul class="obs-legend">
+                        <li><span class="obs-key" data-p="P1"></span><span data-en="P1 High">P1 High</span></li>
+                        <li><span class="obs-key" data-p="P2"></span><span data-en="P2 Medium">P2 Medium</span></li>
+                        <li><span class="obs-key" data-p="P3"></span><span data-en="P3 Low">P3 Low</span></li>
+                      </ul>
+                    </article>
+                    <article class="gf-panel">
+                      <header class="gf-ph"><h5 data-en="Downtime by service">Downtime by service</h5><span class="gf-unit">min</span><i class="fa-solid fa-circle-info gf-info" title="Outage minutes (P1) of each service in the range."></i></header>
+                      <ul id="obsDown" class="gf-bargauge"></ul>
+                    </article>
+                  </div>
+                  <article class="gf-panel">
+                    <header class="gf-ph"><h5 id="obsTableTitle" data-en="Latest incidents">Latest incidents</h5><span class="gf-unit" id="obsTableCount"></span></header>
+                    <div class="obs-table-wrap">
+                      <table class="obs-table">
+                        <thead><tr>
+                          <th scope="col" data-sort="key"><button type="button">Ticket</button></th>
+                          <th scope="col" data-sort="svc"><button type="button" data-en="Service">Service</button></th>
+                          <th scope="col" data-sort="priority"><button type="button" data-en="Priority">Priority</button></th>
+                          <th scope="col" data-sort="start" aria-sort="descending"><button type="button" data-en="Start">Start</button></th>
+                          <th scope="col" data-sort="mtta"><button type="button">MTTA</button></th>
+                          <th scope="col" data-sort="mttr"><button type="button">MTTR</button></th>
+                          <th scope="col" data-sort="sla"><button type="button">SLA</button></th>
+                          <th scope="col" data-sort="status"><button type="button" data-en="Status">Status</button></th>
+                        </tr></thead>
+                        <tbody id="obsTable"></tbody>
+                      </table>
+                    </div>
+                  </article>
                 </div>
               </section>
               <div id="obsTip" class="obs-tip" role="tooltip" hidden=""></div>
@@ -980,7 +1027,7 @@ IT Monitoring &amp; Command Center Operator
   <a href="#inicio" class="back-to-top" id="backToTop" aria-label="Back to top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
   <div id="alertFlash" class="alert-flash" aria-hidden="true"></div>
 
-  <script src="../script.js?v=20261211" defer=""></script>
+  <script src="../script.js?v=20261211b" defer=""></script>
 
 
 </body></html>

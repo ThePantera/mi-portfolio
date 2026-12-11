@@ -1131,33 +1131,33 @@ ${evidence}
   }
 
   // 6h. Widget 4: Observabilidad (dashboard estilo Grafana)
-  // Arranca con 30 días de datos de demostración (generados con semilla fija, siempre iguales)
-  // y suma en vivo los incidentes que el visitante simula en el LAB.
+  // 60 días de datos de demostración (semilla fija: siempre iguales, para comparar
+  // con el período anterior) + los incidentes que el visitante simula en el LAB, en vivo.
   const OBS_SVCS = ['web', 'api', 'sql', 'biocom', 'holter', 'turnos'];
   const OBS_SLA = { P1: 3600e3, P2: 4 * 3600e3, P3: 24 * 3600e3 };
+  const SLO = 99.9;
+  const SLA_GOAL = 95;
   const DAY = 864e5;
   const obsPanel = $('#panel-obs');
-  const obs = { range: 30, svc: 'all', incidents: [], live: null };
+  const obs = { range: 30, svc: 'all', incidents: [], live: null, annotations: [], sort: { key: 'start', dir: -1 } };
 
   if (obsPanel) {
-    // Datos de demo: PRNG con semilla, relativos a "ahora"
     const rnd = (() => { let a = 20261211; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
     const between = (a, b) => a + rnd() * (b - a);
     const now0 = Date.now();
+    const min = 60e3;
     const demo = [];
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 58; i++) {
+      // Más incidentes y más lentos en el período viejo: la demo muestra una mejora sostenida
+      const age = 60 * Math.pow(rnd(), 0.8);
+      const slow = 1 + (age / 60) * 0.5;
       const r = rnd();
-      const priority = r < 0.2 ? 'P1' : r < 0.6 ? 'P2' : 'P3';
-      const min = 60e3;
-      const mtta = priority === 'P1' ? between(2, 9) * min : priority === 'P2' ? between(5, 22) * min : between(10, 70) * min;
-      // Algunos P1 se pasan de la hora a propósito, para que el SLA no quede en 100 %
-      const mttr = priority === 'P1' ? between(18, 68) * min : priority === 'P2' ? between(40, 260) * min : between(1.5, 14) * 60 * min;
-      const start = now0 - between(0.15, 30) * DAY;
+      const priority = r < 0.18 ? 'P1' : r < 0.58 ? 'P2' : 'P3';
+      const mtta = (priority === 'P1' ? between(2, 8) : priority === 'P2' ? between(5, 20) : between(10, 60)) * min * slow;
+      const mttr = (priority === 'P1' ? between(16, 58) : priority === 'P2' ? between(40, 230) : between(90, 900)) * min * slow;
+      const start = now0 - Math.max(age, 0.15) * DAY;
       if (start + mttr > now0 - 10 * min) continue;
-      demo.push({
-        svc: OBS_SVCS[Math.floor(rnd() * OBS_SVCS.length)], priority, sev: priority === 'P1' ? 'crit' : 'warn',
-        start, mtta, mttr, status: 'resolved', lab: false
-      });
+      demo.push({ svc: OBS_SVCS[Math.floor(rnd() * OBS_SVCS.length)], priority, sev: priority === 'P1' ? 'crit' : 'warn', start, mtta, mttr, status: 'resolved', lab: false });
     }
     demo.sort((a, b) => a.start - b.start);
     demo.forEach((inc, i) => { inc.key = `MON-${lab.ticketNum - (demo.length - 1 - i)}`; });
@@ -1167,6 +1167,7 @@ ${evidence}
   const locale = () => (lang === 'en' ? 'en-US' : 'es-AR');
   const fmtNum = (n, d) => n.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   const fmtDate = (t) => new Date(t).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  const fmtDay = (t) => new Date(t).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' });
   const obsDur = (ms) => {
     if (ms == null) return '—';
     const s = Math.max(1, Math.round(ms / 1000));
@@ -1176,13 +1177,32 @@ ${evidence}
     return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
   };
   const svcShort = (id) => (svcName(id) || id).replace(/ · .*/, '');
-  const svcColor = (id) => getComputedStyle(obsPanel).getPropertyValue(`--s-${id}`).trim();
+  const cssVar = (name) => getComputedStyle(obsPanel).getPropertyValue(name).trim();
+  const svcColor = (id) => cssVar(`--s-${id}`);
   const obsVisible = () => obsPanel && !obsPanel.classList.contains('hidden');
   const incEnd = (inc, now) => (inc.mttr != null ? inc.start + inc.mttr : now);
   const svcMatch = (inc) => obs.svc === 'all' || inc.svc === obs.svc;
-  const statusTxt = (inc) => ({
-    open: L('Abierto', 'Open'), escalated: L('Escalado', 'Escalated'), resolved: L('Resuelto', 'Resolved')
-  })[inc.status];
+  const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+  const statusTxt = (inc) => ({ open: L('Abierto', 'Open'), escalated: L('Escalado', 'Escalated'), resolved: L('Resuelto', 'Resolved') })[inc.status];
+  const rangeTxt = () => ({ 1: L('Últimas 24 horas', 'Last 24 hours'), 7: L('Últimos 7 días', 'Last 7 days'), 30: L('Últimos 30 días', 'Last 30 days') })[obs.range];
+  const slaOk = (i) => (i.mttr == null ? null : i.mttr <= OBS_SLA[i.priority]);
+
+  // Métricas de un período [from, to)
+  function periodStats(from, to, now) {
+    const list = obs.incidents.filter(i => svcMatch(i) && i.start >= from && i.start < to);
+    const nSvcs = obs.svc === 'all' ? OBS_SVCS.length : 1;
+    const down = obs.incidents.filter(i => svcMatch(i) && i.sev === 'crit')
+      .reduce((acc, i) => acc + Math.max(0, Math.min(incEnd(i, now), to) - Math.max(i.start, from)), 0);
+    const closed = list.filter(i => i.mttr != null);
+    return {
+      list, down,
+      avail: 100 * (1 - down / (nSvcs * (to - from))),
+      budget: (1 - SLO / 100) * nSvcs * (to - from),
+      mtta: avg(list.filter(i => i.mtta != null).map(i => i.mtta)),
+      mttr: avg(closed.map(i => i.mttr)),
+      sla: closed.length ? (100 * closed.filter(slaOk).length) / closed.length : null
+    };
+  }
 
   // Tramos de tiempo según el rango: 24 de 1 h, 28 de 6 h o 30 de 1 día
   function obsBuckets(now) {
@@ -1214,32 +1234,98 @@ ${evidence}
     return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v) || v;
   };
 
-  // Fila 1: stats
-  function renderObsStats(now) {
-    const from = now - obs.range * DAY;
-    const list = obs.incidents.filter(i => svcMatch(i) && i.start >= from);
-    const nSvcs = obs.svc === 'all' ? OBS_SVCS.length : 1;
-    const down = obs.incidents.filter(i => svcMatch(i) && i.sev === 'crit')
-      .reduce((acc, i) => acc + Math.max(0, Math.min(incEnd(i, now), now) - Math.max(i.start, from)), 0);
-    const avail = 100 * (1 - down / (nSvcs * obs.range * DAY));
-    const st = avail >= 99.9 ? 'ok' : avail >= 99.5 ? 'warn' : 'crit';
-    $('#obsAvail').textContent = `${fmtNum(avail, avail >= 99.99 ? 3 : 2)} %`;
-    $('#obsAvailSub').innerHTML = `<span class="st" data-s="${st}">${st === 'ok' ? '✔' : '▲'} ${st === 'ok' ? L('en objetivo', 'on target') : L('bajo objetivo', 'below target')}</span> · SLO 99,9 %`.replace('99,9', lang === 'en' ? '99.9' : '99,9');
-    $('#obsCount').textContent = list.length;
-    const by = (p) => list.filter(i => i.priority === p).length;
-    $('#obsCountSub').textContent = `P1 ${by('P1')} · P2 ${by('P2')} · P3 ${by('P3')}`;
-    const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
-    $('#obsMtta').textContent = obsDur(avg(list.filter(i => i.mtta != null).map(i => i.mtta)));
-    $('#obsMttr').textContent = obsDur(avg(list.filter(i => i.mttr != null).map(i => i.mttr)));
-    const closed = list.filter(i => i.mttr != null);
-    const met = closed.filter(i => i.mttr <= OBS_SLA[i.priority]).length;
-    $('#obsSla').textContent = closed.length ? `${fmtNum((100 * met) / closed.length, 1)} %` : '—';
+  // ---- Fila Resumen ----
+  // Variación contra el período anterior. lowerIsBetter: menos incidentes o menos minutos es mejor.
+  function deltaHtml(cur, prev, lowerIsBetter, fmt) {
+    if (cur == null || prev == null) return `<span>— ${L('sin datos del período anterior', 'no previous-period data')}</span>`;
+    const d = cur - prev;
+    if (Math.abs(d) < 1e-9) return `<span>= ${L('igual que el período anterior', 'same as previous period')}</span>`;
+    const good = lowerIsBetter ? d < 0 : d > 0;
+    return `<span class="st" data-s="${good ? 'ok' : 'crit'}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))}</span> ${L('vs período anterior', 'vs previous period')}`;
+  }
+  function drawSpark(svg, values, state) {
+    svg.dataset.s = state || '';
+    let last = null;
+    const v = values.map(x => (x == null ? last : (last = x)));
+    const first = v.find(x => x != null);
+    const vals = v.map(x => (x == null ? first : x));
+    if (first == null) { svg.innerHTML = ''; return; }
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    const span = hi - lo || 1;
+    const pts = vals.map((x, i) => `${((100 * i) / (vals.length - 1)).toFixed(2)},${(28 - (24 * (x - lo)) / span).toFixed(2)}`);
+    svg.innerHTML = `<polygon class="a" fill="currentColor" points="0,30 ${pts.join(' ')} 100,30"/><polyline class="l" stroke="currentColor" points="${pts.join(' ')}"/>`;
+  }
+  function setStat(id, value, state, delta, spark) {
+    const el = $(`#${id}`);
+    const v = $('.gf-stat-val', el);
+    if (v) { v.textContent = value; v.dataset.s = state || ''; }
+    $('.gf-stat-delta', el).innerHTML = delta;
+    const sp = $('.gf-spark', el);
+    if (sp && spark) drawSpark(sp, spark, state);
+  }
+  // Medidor semicircular (escala 80-100 %, umbrales 90 y 95 como en Grafana)
+  function drawGauge(svg, val) {
+    const lo = 80;
+    const hi = 100;
+    const ang = (x) => Math.PI * (1 - (Math.min(Math.max(x, lo), hi) - lo) / (hi - lo));
+    const arc = (r, a0, a1) => {
+      const p = (a) => [60 + r * Math.cos(a), 62 - r * Math.sin(a)];
+      const [x0, y0] = p(a0);
+      const [x1, y1] = p(a1);
+      return `M${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 0 1 ${x1.toFixed(2)},${y1.toFixed(2)}`;
+    };
+    const st = val == null ? '' : val >= SLA_GOAL ? 'ok' : val >= 90 ? 'warn' : 'crit';
+    const color = st ? cssVar(`--${st}`) : cssVar('--muted');
+    const thr = [[lo, 90, '--crit'], [90, SLA_GOAL, '--warn'], [SLA_GOAL, hi, '--ok']]
+      .map(([a, b, c]) => `<path class="thr" stroke="${cssVar(c)}" d="${arc(53, ang(a), ang(b) + 0.001)}"/>`).join('');
+    svg.innerHTML = `${thr}<path class="track" d="${arc(44, Math.PI, 0.0001)}"/>` +
+      (val == null ? '' : `<path class="val" stroke="${color}" d="${arc(44, Math.PI, Math.max(0.0001, Math.min(ang(val), Math.PI - 0.0001)))}"/>`) +
+      `<text x="60" y="60" text-anchor="middle" font-size="19" font-weight="600" fill="${color}">${val == null ? '—' : `${fmtNum(val, 1)} %`}</text>` +
+      `<text x="11" y="72" text-anchor="middle" font-size="7" fill="${cssVar('--muted')}">${lo}</text><text x="109" y="72" text-anchor="middle" font-size="7" fill="${cssVar('--muted')}">${hi}</text>`;
+    svg.setAttribute('aria-label', `SLA ${val == null ? '—' : `${fmtNum(val, 1)} %`}`);
+    return st;
   }
 
-  // Fila 2: latencia en vivo (lee los mismos valores que las tarjetas del Dashboard)
+  function renderObsStats(now) {
+    const R = obs.range * DAY;
+    const from = now - R;
+    const cur = periodStats(from, now, now);
+    const prev = periodStats(from - R, from, now);
+    const buckets = obsBuckets(now);
+    const per = buckets.map(b => periodStats(b.from, b.to, now));
+    const pp = (d) => `${fmtNum(d, 2)} pp`;
+
+    const aSt = cur.avail >= SLO ? 'ok' : cur.avail >= 99.5 ? 'warn' : 'crit';
+    setStat('stAvail', `${fmtNum(cur.avail, cur.avail >= 99.99 ? 3 : 2)} %`, aSt,
+      `${deltaHtml(cur.avail, prev.avail, false, pp)}<br>SLO ${fmtNum(SLO, 1)} % · ${aSt === 'ok' ? L('✔ en objetivo', '✔ on target') : L('▲ bajo objetivo', '▲ below target')}`,
+      per.map(p => p.avail));
+
+    const left = 100 * (1 - cur.down / cur.budget);
+    const bSt = left > 50 ? 'ok' : left > 20 ? 'warn' : 'crit';
+    setStat('stBudget', left <= 0 ? L('Agotado', 'Exhausted') : `${fmtNum(left, 1)} %`, bSt,
+      L(`${fmtNum(cur.down / 60e3, 0)} de ${fmtNum(cur.budget / 60e3, 0)} min consumidos<br>SLO ${fmtNum(SLO, 1)} % · ${rangeTxt().toLowerCase()}`,
+        `${fmtNum(cur.down / 60e3, 0)} of ${fmtNum(cur.budget / 60e3, 0)} min used<br>SLO ${fmtNum(SLO, 1)} % · ${rangeTxt().toLowerCase()}`));
+    const bar = $('#stBudget .gf-bar');
+    bar.dataset.s = bSt;
+    bar.firstElementChild.style.width = `${Math.max(0, Math.min(100, left))}%`;
+
+    drawGauge($('#stSla .gf-gauge'), cur.sla);
+    $('#stSla .gf-stat-delta').innerHTML = `${deltaHtml(cur.sla, prev.sla, false, (d) => `${fmtNum(d, 1)} pp`)}<br>${L('objetivo', 'target')} ${SLA_GOAL} % · ${cur.list.filter(i => slaOk(i)).length}/${cur.list.filter(i => i.mttr != null).length} tickets`;
+
+    const by = (p) => cur.list.filter(i => i.priority === p).length;
+    setStat('stCount', String(cur.list.length), '',
+      `${deltaHtml(cur.list.length, prev.list.length, true, (d) => (prev.list.length ? `${Math.round((100 * d) / prev.list.length)} %` : String(d)))}<br>P1 ${by('P1')} · P2 ${by('P2')} · P3 ${by('P3')}`,
+      per.map(p => p.list.length));
+    setStat('stMtta', obsDur(cur.mtta), '', `${deltaHtml(cur.mtta, prev.mtta, true, obsDur)}<br>${L('detección → escalado', 'detection → escalation')}`, per.map(p => p.mtta));
+    setStat('stMttr', obsDur(cur.mttr), '', `${deltaHtml(cur.mttr, prev.mttr, true, obsDur)}<br>${L('detección → resuelto', 'detection → resolved')}`, per.map(p => p.mttr));
+  }
+
+  // ---- Fila Rendimiento: latencia en vivo (los mismos valores que las tarjetas del Dashboard) ----
   const latSvg = $('#obsLat');
+  const SAMPLE_MS = prefersReducedMotion ? 4000 : 2000;
   let latGeom = null;
-  function renderObsLatency() {
+  function renderObsLatency(now) {
     const w = latSvg.clientWidth;
     const h = latSvg.clientHeight;
     if (!w) return;
@@ -1248,44 +1334,70 @@ ${evidence}
     const one = shown.length === 1 ? shown[0] : null;
     const peak = Math.max(...shown.flatMap(s => s.values), one ? one.base * 2 : 0);
     const max = niceMax(peak * 1.08);
-    const m = { l: 40, r: 8, t: 8, b: 20 };
+    const m = { l: 40, r: 8, t: 10, b: 20 };
     const pw = w - m.l - m.r;
     const ph = h - m.t - m.b;
     const n = shown[0].values.length;
+    const span = (n - 1) * SAMPLE_MS;
     const xAt = (i) => m.l + (pw * i) / (n - 1);
     const yAt = (v) => m.t + ph - (ph * Math.min(v, max)) / max;
-    let g = '';
+    let g = '<defs>';
+    shown.forEach(s => {
+      const c = svcColor(s.card.dataset.svc);
+      g += `<linearGradient id="gf-g-${s.card.dataset.svc}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="${one ? 0.35 : 0.12}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`;
+    });
+    g += '</defs>';
     for (let k = 0; k <= 4; k++) {
       const v = (max * k) / 4;
       g += `<line class="${k ? 'grid' : 'base'}" x1="${m.l}" x2="${w - m.r}" y1="${yAt(v)}" y2="${yAt(v)}"/><text x="${m.l - 6}" y="${yAt(v) + 3}" text-anchor="end">${Math.round(v)}</text>`;
     }
-    g += `<text x="${m.l}" y="${h - 4}">-60s</text><text x="${m.l + pw / 2}" y="${h - 4}" text-anchor="middle">-30s</text><text x="${w - m.r}" y="${h - 4}" text-anchor="end">${L('ahora', 'now')}</text>`;
+    // Marcas cada 15 s, contadas desde "ahora"
+    for (let secs = 0; secs * 1000 <= span; secs += 15) {
+      const x = m.l + pw * (1 - (secs * 1000) / span);
+      g += `<text x="${x}" y="${h - 4}" text-anchor="${secs ? 'middle' : 'end'}">${secs ? `-${secs}s` : L('ahora', 'now')}</text>`;
+    }
     if (one) {
       const ty = yAt(one.base * 2);
-      g += `<line class="thr" x1="${m.l}" x2="${w - m.r}" y1="${ty}" y2="${ty}"/><text x="${w - m.r}" y="${ty - 4}" text-anchor="end">${L('umbral', 'threshold')} ${Math.round(one.base * 2)} ms</text>`;
+      g += `<rect class="thr-band" x="${m.l}" y="${m.t}" width="${pw}" height="${Math.max(0, ty - m.t)}"/><line class="thr" x1="${m.l}" x2="${w - m.r}" y1="${ty}" y2="${ty}"/><text x="${w - m.r}" y="${ty - 4}" text-anchor="end">${L('umbral', 'threshold')} ${Math.round(one.base * 2)} ms</text>`;
     }
+    shown.forEach(s => {
+      const id = s.card.dataset.svc;
+      const pts = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+      g += `<polygon class="area" fill="url(#gf-g-${id})" points="${xAt(0)},${m.t + ph} ${pts} ${xAt(n - 1)},${m.t + ph}"/>`;
+    });
     shown.forEach(s => {
       const pts = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
       g += `<polyline class="line" stroke="${svcColor(s.card.dataset.svc)}" points="${pts}"/>`;
     });
+    // Anotaciones de los incidentes del LAB (línea vertical + marca abajo, como en Grafana)
+    const anns = obs.annotations.filter(a => a.t >= now - span && (obs.svc === 'all' || a.svc === obs.svc))
+      .map(a => ({ ...a, x: m.l + pw * (1 - (now - a.t) / span) }));
+    anns.forEach(a => {
+      const c = cssVar({ crit: '--crit', warn: '--warn', ok: '--ok' }[a.kind] || '--cyan');
+      g += `<line class="ann" stroke="${c}" x1="${a.x}" x2="${a.x}" y1="${m.t}" y2="${m.t + ph}"/><path fill="${c}" d="M${a.x - 5},${m.t + ph + 7}L${a.x},${m.t + ph + 1}L${a.x + 5},${m.t + ph + 7}Z"/>`;
+    });
     g += `<line class="cross" id="obsCross" x1="0" x2="0" y1="${m.t}" y2="${m.t + ph}" visibility="hidden"/>`;
     latSvg.innerHTML = g;
     latSvg.setAttribute('aria-label', L('Latencia en vivo: ', 'Live latency: ') + shown.map(s => `${svcShort(s.card.dataset.svc)} ${Math.round(s.values[n - 1])} ms`).join(', '));
-    latGeom = { m, pw, n, shown };
+    latGeom = { m, pw, n, shown, anns, span, now };
+    renderObsLegend();
   }
   function latHover(e) {
     if (!latGeom) return;
     const box = latSvg.getBoundingClientRect();
-    const { m, pw, n, shown } = latGeom;
-    const i = Math.round(((e.clientX - box.left - m.l) / pw) * (n - 1));
+    const { m, pw, n, shown, anns, span } = latGeom;
+    const px = e.clientX - box.left;
+    const i = Math.round(((px - m.l) / pw) * (n - 1));
     if (i < 0 || i >= n) { latLeave(); return; }
     const cross = $('#obsCross');
     const x = m.l + (pw * i) / (n - 1);
     cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
-    const secs = Math.round((n - 1 - i) * 2);
+    const secs = Math.round(((n - 1 - i) * span) / (n - 1) / 1000);
     const rows = shown.map(s => ({ id: s.card.dataset.svc, v: s.values[i] })).sort((a, b) => b.v - a.v)
       .map(r => `<div class="row"><span>${swatch(svcColor(r.id))}${svcShort(r.id)}</span><b>${Math.round(r.v)} ms</b></div>`).join('');
-    showTip(`<div class="mb-1">${secs ? `-${secs}s` : L('ahora', 'now')}</div>${rows}`, e);
+    const near = anns.filter(a => Math.abs(a.x - px) < 8)
+      .map(a => `<div class="ann-t"><b class="st" data-s="${a.kind === 'esc' ? '' : a.kind}">${a.title()}</b><div>${new Date(a.t).toLocaleTimeString(locale(), { hour12: false })}</div></div>`).join('');
+    showTip(`<div class="hd">${secs ? `-${secs}s` : L('ahora', 'now')}</div>${rows}${near}`, e);
   }
   function latLeave() { hideTip(); const c = $('#obsCross'); if (c) c.setAttribute('visibility', 'hidden'); }
   if (latSvg) {
@@ -1293,25 +1405,33 @@ ${evidence}
     latSvg.addEventListener('mouseleave', latLeave);
   }
 
-  // Leyenda clickeable: aísla un servicio (lo mismo que la variable $servicio)
+  // Leyenda en tabla: media / máx / último. Clic en una serie la aísla (igual que la variable).
   const latLegend = $('#obsLatLegend');
   function renderObsLegend() {
-    latLegend.innerHTML = '';
-    OBS_SVCS.forEach(id => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(obs.svc === id));
-      b.innerHTML = `${swatch(svcColor(id))}<span></span>`;
-      b.lastElementChild.textContent = svcShort(id);
-      if (obs.svc !== 'all' && obs.svc !== id) b.style.opacity = '.45';
-      b.addEventListener('click', () => setObsSvc(obs.svc === id ? 'all' : id));
-      li.appendChild(b);
-      latLegend.appendChild(li);
+    // Las filas se crean una vez; en cada refresco solo cambian los números (no se pierde el foco)
+    if (latLegend.children.length !== OBS_SVCS.length) {
+      latLegend.innerHTML = '';
+      OBS_SVCS.forEach(id => {
+        const tr = document.createElement('tr');
+        tr.dataset.svc = id;
+        tr.innerHTML = `<td><button type="button">${swatch(svcColor(id))}<span></span></button></td><td></td><td></td><td></td>`;
+        $('button', tr).addEventListener('click', () => setObsSvc(obs.svc === id ? 'all' : id));
+        latLegend.appendChild(tr);
+      });
+    }
+    $$('tr', latLegend).forEach(tr => {
+      const id = tr.dataset.svc;
+      const vals = svcBy(id).values;
+      tr.classList.toggle('off', obs.svc !== 'all' && obs.svc !== id);
+      $('button', tr).setAttribute('aria-pressed', String(obs.svc === id));
+      $('span', tr).textContent = svcShort(id);
+      tr.children[1].textContent = `${Math.round(avg(vals))} ms`;
+      tr.children[2].textContent = `${Math.round(Math.max(...vals))} ms`;
+      tr.children[3].textContent = `${Math.round(vals[vals.length - 1])} ms`;
     });
   }
 
-  // Fila 3a: state timeline
+  // ---- Fila Incidentes ----
   const stateEl = $('#obsState');
   function cellState(id, b, now) {
     let s = 'ok';
@@ -1341,7 +1461,7 @@ ${evidence}
         const { s, hits } = cellState(id, b, now);
         if (s !== 'ok') bad++;
         const c = document.createElement('span');
-        c.className = 'obs-cell' + (k === buckets.length - 1 ? ' now' : '');
+        c.className = 'obs-cell';
         c.dataset.s = s;
         c.dataset.svc = id;
         c.dataset.k = k;
@@ -1357,18 +1477,19 @@ ${evidence}
     stateEl.setAttribute('aria-label', L(`Estado por servicio: ${bad} tramos con degradación o caída en el rango.`, `Service status: ${bad} slots with degradation or outage in the range.`));
     stateEl._buckets = buckets;
   }
+  const spanTxt = (b) => `${fmtDate(b.from)} → ${b.to >= Date.now() ? L('ahora', 'now') : fmtDate(b.to)}`;
   if (stateEl) {
     stateEl.addEventListener('mousemove', (e) => {
       const c = e.target.closest('.obs-cell');
       if (!c) { hideTip(); return; }
       const b = stateEl._buckets[+c.dataset.k];
       const label = { ok: 'OK', warn: L('Degradado', 'Degraded'), crit: L('Caído', 'Down') }[c.dataset.s];
-      showTip(`<b>${svcShort(c.dataset.svc)}</b><div>${fmtDate(b.from)} → ${b.to >= Date.now() ? L('ahora', 'now') : fmtDate(b.to)}</div><div class="row"><span>${L('Estado', 'Status')}</span><b class="st" data-s="${c.dataset.s}">${label}</b></div>${c.dataset.tickets ? `<div class="row"><span>Tickets</span><b>${c.dataset.tickets}</b></div>` : ''}`, e);
+      showTip(`<b>${svcShort(c.dataset.svc)}</b><div class="hd">${spanTxt(b)}</div><div class="row"><span>${L('Estado', 'Status')}</span><b class="st" data-s="${c.dataset.s}">${label}</b></div>${c.dataset.tickets ? `<div class="row"><span>Tickets</span><b>${c.dataset.tickets}</b></div>` : ''}`, e);
     });
     stateEl.addEventListener('mouseleave', hideTip);
   }
 
-  // Fila 3b: barras apiladas por prioridad (P1 abajo, pegada a la base)
+  // Barras apiladas por prioridad (P1 abajo, pegada a la base)
   const barsSvg = $('#obsBars');
   function renderObsBars(now) {
     const w = barsSvg.clientWidth;
@@ -1400,18 +1521,17 @@ ${evidence}
       const x = m.l + slot * k + (slot - bw) / 2;
       let acc = 0;
       const segs = ['P1', 'P2', 'P3'].filter(p => c[p]);
-      let bars = '';
       segs.forEach((p, j) => {
         const y0 = yAt(acc + c[p]);
         const hgt = yAt(acc) - y0;
-        bars += j === segs.length - 1
-          ? `<path class="bar" data-p="${p}" d="${roundTop(x, y0, bw, hgt, 4)}"/>`
+        g += j === segs.length - 1
+          ? `<path class="bar" data-p="${p}" d="${roundTop(x, y0, bw, hgt, 3)}"/>`
           : `<rect class="bar" data-p="${p}" x="${x}" y="${y0}" width="${bw}" height="${hgt}"/>`;
         acc += c[p];
       });
-      g += `<rect class="hit" data-k="${k}" x="${m.l + slot * k}" y="${m.t}" width="${slot}" height="${ph}"/><g>${bars}</g>`;
     });
-    g += `<text x="${m.l}" y="${h - 4}">${fmtDate(buckets[0].from).split(/,? /)[0]}</text><text x="${w - m.r}" y="${h - 4}" text-anchor="end">${L('ahora', 'now')}</text>`;
+    counts.forEach((c, k) => { g += `<rect class="hit" data-k="${k}" x="${m.l + slot * k}" y="${m.t}" width="${slot}" height="${ph}"/>`; });
+    g += `<text x="${m.l}" y="${h - 4}">${obs.range === 1 ? fmtDate(buckets[0].from) : fmtDay(buckets[0].from)}</text><text x="${w - m.r}" y="${h - 4}" text-anchor="end">${L('ahora', 'now')}</text>`;
     barsSvg.innerHTML = g;
     const total = counts.reduce((a, c) => a + c.n, 0);
     barsSvg.setAttribute('aria-label', L(`Incidentes por prioridad: ${total} en el rango.`, `Incidents by priority: ${total} in the range.`));
@@ -1422,24 +1542,58 @@ ${evidence}
       const hit = e.target.closest('.hit');
       if (!hit) { hideTip(); return; }
       const c = barsSvg._counts[+hit.dataset.k];
-      const pc = (p) => getComputedStyle(obsPanel).getPropertyValue(`--${p.toLowerCase()}`).trim();
-      showTip(`<div class="mb-1">${fmtDate(c.b.from)} → ${c.b.to >= Date.now() ? L('ahora', 'now') : fmtDate(c.b.to)}</div>${['P1', 'P2', 'P3'].map(p => `<div class="row"><span>${swatch(pc(p))}${p}</span><b>${c[p]}</b></div>`).join('')}<div class="row"><span>Total</span><b>${c.n}</b></div>`, e);
+      showTip(`<div class="hd">${spanTxt(c.b)}</div>${['P1', 'P2', 'P3'].map(p => `<div class="row"><span>${swatch(cssVar(`--${p.toLowerCase()}`))}${p}</span><b>${c[p]}</b></div>`).join('')}<div class="row"><span>Total</span><b>${c.n}</b></div>`, e);
     });
     barsSvg.addEventListener('mouseleave', hideTip);
   }
 
-  // Fila 4: tabla de incidentes
+  // Bar gauge: minutos de caída por servicio
+  function renderObsDown(now) {
+    const from = now - obs.range * DAY;
+    const ids = obs.svc === 'all' ? OBS_SVCS : [obs.svc];
+    const rows = ids.map(id => ({
+      id,
+      min: obs.incidents.filter(i => i.svc === id && i.sev === 'crit')
+        .reduce((a, i) => a + Math.max(0, Math.min(incEnd(i, now), now) - Math.max(i.start, from)), 0) / 60e3
+    })).sort((a, b) => b.min - a.min);
+    const max = Math.max(1, ...rows.map(r => r.min));
+    const ul = $('#obsDown');
+    ul.innerHTML = '';
+    rows.forEach(r => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="n"></span><span class="t"><span></span></span><span class="v">${fmtNum(r.min, r.min < 10 && r.min > 0 ? 1 : 0)}</span>`;
+      $('.n', li).textContent = svcShort(r.id);
+      const fill = $('.t span', li);
+      fill.style.width = `${(100 * r.min) / max}%`;
+      fill.style.background = svcColor(r.id);
+      ul.appendChild(li);
+    });
+  }
+
+  // Tabla de incidentes, ordenable
+  const prioRank = { P1: 1, P2: 2, P3: 3 };
+  const sortVal = {
+    key: (i) => i.key || '', svc: (i) => svcShort(i.svc), priority: (i) => prioRank[i.priority], start: (i) => i.start,
+    mtta: (i) => (i.mtta == null ? Infinity : i.mtta), mttr: (i) => (i.mttr == null ? Infinity : i.mttr),
+    sla: (i) => { const ok = slaOk(i); return ok == null ? 2 : ok ? 1 : 0; }, status: (i) => ({ open: 0, escalated: 1, resolved: 2 })[i.status]
+  };
   function renderObsTable(now) {
     const from = now - obs.range * DAY;
-    const list = obs.incidents.filter(i => svcMatch(i) && i.start >= from).sort((a, b) => b.start - a.start);
+    const { key, dir } = obs.sort;
+    const list = obs.incidents.filter(i => svcMatch(i) && i.start >= from).sort((a, b) => {
+      const va = sortVal[key](a);
+      const vb = sortVal[key](b);
+      return (va < vb ? -1 : va > vb ? 1 : 0) * dir || b.start - a.start;
+    });
     const tb = $('#obsTable');
     tb.innerHTML = '';
     list.forEach(i => {
       const tr = document.createElement('tr');
       if (i.lab) tr.className = 'lab';
-      const sla = i.mttr == null ? '—' : i.mttr <= OBS_SLA[i.priority] ? `<span class="st" data-s="ok">✔</span>` : `<span class="st" data-s="crit">✖</span>`;
+      const ok = slaOk(i);
+      const sla = ok == null ? '—' : ok ? `<span class="st" data-s="ok">✔ ${L('cumple', 'met')}</span>` : `<span class="st" data-s="crit">✖ ${L('vencido', 'breached')}</span>`;
       const stS = i.status === 'resolved' ? 'ok' : i.sev;
-      tr.innerHTML = `<td></td><td></td><td>${i.priority}</td><td>${fmtDate(i.start)}</td><td>${obsDur(i.mtta)}</td><td>${i.mttr == null ? `${obsDur(now - i.start)}…` : obsDur(i.mttr)}</td><td>${sla}</td><td><span class="obs-chip" data-s="${stS}">${statusTxt(i)}</span></td>`;
+      tr.innerHTML = `<td></td><td></td><td><span class="obs-prio" data-p="${i.priority}">${i.priority}</span></td><td>${fmtDate(i.start)}</td><td>${obsDur(i.mtta)}</td><td>${i.mttr == null ? `${obsDur(now - i.start)}…` : obsDur(i.mttr)}</td><td>${sla}</td><td><span class="obs-chip" data-s="${stS}">${statusTxt(i)}</span></td>`;
       tr.children[0].textContent = i.key || L('(sin ticket)', '(no ticket)');
       if (i.lab) tr.children[0].insertAdjacentHTML('beforeend', '<span class="obs-chip lab">LAB</span>');
       tr.children[1].textContent = svcShort(i.svc);
@@ -1447,16 +1601,26 @@ ${evidence}
     });
     $('#obsTableCount').textContent = L(`${list.length} en el rango`, `${list.length} in range`);
   }
+  $$('.obs-table th[data-sort]').forEach(th => {
+    $('button', th).addEventListener('click', () => {
+      const key = th.dataset.sort;
+      obs.sort = { key, dir: obs.sort.key === key ? -obs.sort.dir : (key === 'start' ? -1 : 1) };
+      $$('.obs-table th[data-sort]').forEach(x => x.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort', obs.sort.dir === 1 ? 'ascending' : 'descending');
+      renderObsTable(Date.now());
+    });
+  });
 
+  // ---- Orquestación ----
   function renderObs(full = true) {
     if (!obsVisible()) return;
     const now = Date.now();
     renderObsStats(now);
-    renderObsLatency();
+    renderObsLatency(now);
     if (full || obs.live) {
-      renderObsLegend();
       renderObsState(now);
       renderObsBars(now);
+      renderObsDown(now);
       renderObsTable(now);
     }
   }
@@ -1470,37 +1634,94 @@ ${evidence}
 
   if (obsPanel) {
     $('#obsService').addEventListener('change', (e) => setObsSvc(e.target.value));
-    $$('.obs-range button').forEach(b => b.addEventListener('click', () => {
+
+    // Selector de tiempo (menú desplegable)
+    const rangeBtn = $('#obsRangeBtn');
+    const rangeMenu = $('#obsRangeMenu');
+    const setMenu = (open) => { rangeMenu.hidden = !open; rangeBtn.setAttribute('aria-expanded', String(open)); };
+    rangeBtn.addEventListener('click', () => {
+      setMenu(rangeMenu.hidden);
+      if (!rangeMenu.hidden) $('button[aria-pressed="true"]', rangeMenu).focus();
+    });
+    $$('button', rangeMenu).forEach(b => b.addEventListener('click', () => {
       obs.range = +b.dataset.range;
-      $$('.obs-range button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      $$('button', rangeMenu).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      $('#obsRangeLbl').textContent = rangeTxt();
+      setMenu(false);
+      rangeBtn.focus();
       renderObs();
     }));
+    rangeMenu.addEventListener('keydown', (e) => {
+      const items = $$('button', rangeMenu);
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { setMenu(false); rangeBtn.focus(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.gf-picker')) setMenu(false); });
+
+    // Filas plegables
+    $$('.gf-row-head').forEach(btn => btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(open));
+      btn.closest('.gf-row').querySelector('.gf-row-body').hidden = !open;
+      if (open) requestAnimationFrame(() => renderObs());
+    }));
+
+    // Modo TV: el dashboard a pantalla completa, como en una pared de NOC
+    const kiosk = $('#obsKiosk');
+    if (!obsPanel.requestFullscreen) kiosk.hidden = true;
+    kiosk.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else obsPanel.requestFullscreen().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => {
+      $('#obsKioskLbl').textContent = document.fullscreenElement === obsPanel ? L('Salir de modo TV', 'Exit TV mode') : L('Modo TV', 'TV mode');
+      hideTip();
+      requestAnimationFrame(() => renderObs());
+    });
+
     // Se dibuja al abrir la pestaña (selectTab; oculta no tiene medidas) y se refresca con las tarjetas
-    setInterval(() => renderObs(false), prefersReducedMotion ? 4000 : 2000);
+    setInterval(() => renderObs(false), SAMPLE_MS);
     window.addEventListener('resize', () => renderObs());
-    langListeners.push(() => renderObs());
+    langListeners.push(() => {
+      $('#obsRangeLbl').textContent = rangeTxt();
+      renderObs();
+    });
   }
 
   // Ganchos que llama el simulador
+  const annotate = (kind, title) => {
+    if (!obs.live) return;
+    const svc = obs.live.svc;
+    obs.annotations.push({ t: Date.now(), kind, svc, title });
+    if (obs.annotations.length > 20) obs.annotations.shift();
+  };
   const obsHook = {
     detected(scen) {
       if (!obsPanel) return;
       obs.live = { key: null, lab: true, svc: scen.svc, priority: scen.priority, sev: scen.state === 'crit' ? 'crit' : 'warn', start: lab.detectedAt, mtta: null, mttr: null, status: 'open' };
       obs.incidents.push(obs.live);
+      const sev = obs.live.sev;
+      annotate(sev, () => `${sev === 'crit' ? L('Alerta crítica', 'Critical alert') : L('Alerta', 'Alert')} · ${svcShort(scen.svc)}`);
       renderObs();
     },
     ticket(key) { if (obs.live) { obs.live.key = key; renderObs(); } },
     escalated(priority) {
       if (!obs.live) return;
-      obs.live.priority = priority;
-      obs.live.mtta = lab.escalatedAt - lab.detectedAt;
-      obs.live.status = 'escalated';
+      const inc = obs.live;
+      inc.priority = priority;
+      inc.mtta = lab.escalatedAt - lab.detectedAt;
+      inc.status = 'escalated';
+      annotate('esc', () => `${inc.key || ''} ${L('escalado', 'escalated')}`.trim());
       renderObs();
     },
     resolved() {
       if (!obs.live) return;
-      obs.live.mttr = Date.now() - lab.detectedAt;
-      obs.live.status = 'resolved';
+      const inc = obs.live;
+      inc.mttr = Date.now() - lab.detectedAt;
+      inc.status = 'resolved';
+      annotate('ok', () => `${inc.key || ''} ${L('resuelto', 'resolved')}`.trim());
       obs.live = null;
       renderObs();
     },
