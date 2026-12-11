@@ -41,7 +41,9 @@ const ATTR_EN = {
   'Descargar CV': 'Download CV',
   'Contacto': 'Contact',
   'Enviar': 'Send',
-  'Visitas totales': 'Total visits'
+  'Visitas totales': 'Total visits',
+  'Servicio': 'Service',
+  'Rango de tiempo': 'Time range'
 };
 doc.querySelectorAll('[aria-label], [title]').forEach(el => {
   ['aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v && ATTR_EN[v]) el.setAttribute(a, ATTR_EN[v]); });

@@ -5,6 +5,8 @@
        Los estilos inline se permiten porque el sitio usa atributos style (p. ej. --i en los chips). -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io; form-action https://formspree.io; base-uri 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
   <meta name="google-site-verification" content="hManoG0iNCVA-FKBOEejzdzk_prNqYOBvr0xnv6tlR8">
   <title>Manuel Molina | IT Monitoring &amp; Command Center Operator</title>
   <meta name="description" content="Manuel Molina — IT Monitoring &amp; Command Center Operator (100% remote). Proactive monitoring of servers and APIs with Grafana and Zabbix, event management, Jira/Redmine ticketing and N2/N3 escalation with ITIL.">
@@ -107,7 +109,7 @@
   <!-- Tailwind CSS compilado (ver tailwind.config.js) + estilos propios -->
   <link rel="stylesheet" href="../icons.css?v=20261120">
   <link rel="stylesheet" href="../tailwind.css?v=20261120">
-  <link rel="stylesheet" href="../style.css?v=20261207">
+  <link rel="stylesheet" href="../style.css?v=20261211">
 </head>
 <body class="bg-cc-bg text-cc-text font-sans antialiased">
   <a href="#inicio" class="skip-link" data-en="Skip to content">Skip to content</a>
@@ -454,6 +456,7 @@ IT Monitoring &amp; Command Center Operator
               <button class="tab" role="tab" id="tab-dash" aria-controls="panel-dash" aria-selected="true"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> <span>1 · Dashboard</span></button>
               <button class="tab" role="tab" id="tab-jira" aria-controls="panel-jira" aria-selected="false" tabindex="-1"><i class="fa-brands fa-jira" aria-hidden="true"></i> <span>2 · Tickets</span><span id="jiraBadge" class="tab-badge hidden">1</span></button>
               <button class="tab" role="tab" id="tab-console" aria-controls="panel-console" aria-selected="false" tabindex="-1"><i class="fa-solid fa-terminal" aria-hidden="true"></i> <span data-en="3 · Diagnostics">3 · Diagnostics</span></button>
+              <button class="tab" role="tab" id="tab-obs" aria-controls="panel-obs" aria-selected="false" tabindex="-1"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> <span data-en="4 · Observability">4 · Observability</span><span id="obsBadge" class="tab-badge hidden">LIVE</span></button>
               <button class="tab" role="tab" id="tab-abi" aria-controls="panel-abi" aria-selected="false" tabindex="-1"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span>Abi</span></button>
             </div>
 
@@ -607,6 +610,104 @@ IT Monitoring &amp; Command Center Operator
                 <button type="button" id="attachEvidenceBtn" class="btn-primary hidden"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> <span data-en="Attach evidence to ticket">Attach evidence to ticket</span></button>
                 <span id="attachMsg" class="font-mono text-xs text-cc-ok"></span>
               </div>
+            </div>
+
+            <!-- WIDGET 4: OBSERVABILIDAD (dashboard estilo Grafana, conectado al simulador) -->
+            <div class="tab-panel hidden" role="tabpanel" id="panel-obs" aria-labelledby="tab-obs">
+              <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 class="widget-title"><i class="fa-solid fa-chart-area text-orange-400" aria-hidden="true"></i> <span data-en="Grafana · NOC Overview / Service monitoring">Grafana · NOC Overview / Service monitoring</span></h3>
+                  <p class="widget-sub" data-en="Demo data + live LAB incidents · what you simulate in tabs 1-3 shows up here">Demo data + live LAB incidents · what you simulate in tabs 1-3 shows up here</p>
+                </div>
+                <span class="obs-demo"><i class="fa-solid fa-flask-vial" aria-hidden="true"></i> <span data-en="DEMO DATA">DEMO DATA</span></span>
+              </div>
+              <!-- Variables y rango, en una sola fila como en Grafana -->
+              <div class="obs-toolbar">
+                <label class="obs-var"><span>$servicio</span>
+                  <select id="obsService" aria-label="Service">
+                    <option value="all" data-en="All">All</option>
+                    <option value="web" data-en="Web Server 01">Web Server 01</option>
+                    <option value="api" data-en="Payments API">Payments API</option>
+                    <option value="sql" data-en="SQL Database">SQL Database</option>
+                    <option value="biocom" data-en="Biocom App Server">Biocom App Server</option>
+                    <option value="holter" data-en="Holter Server">Holter Server</option>
+                    <option value="turnos" data-en="Appointments API">Appointments API</option>
+                  </select>
+                </label>
+                <div class="obs-range" role="group" aria-label="Time range">
+                  <button type="button" data-range="1" aria-pressed="false" data-en="Last 24 h">Last 24 h</button>
+                  <button type="button" data-range="7" aria-pressed="false" data-en="7 days">7 days</button>
+                  <button type="button" data-range="30" aria-pressed="true" data-en="30 days">30 days</button>
+                </div>
+                <span class="obs-live"><span class="obs-live-dot" aria-hidden="true"></span> <span data-en="Refresh 2s">Refresh 2s</span></span>
+              </div>
+
+              <!-- Fila 1: stats -->
+              <dl id="obsStats" class="obs-stats">
+                <div class="obs-stat"><dt data-en="Availability">Availability</dt><dd id="obsAvail">—</dd><span class="obs-stat-sub" id="obsAvailSub"></span></div>
+                <div class="obs-stat"><dt data-en="Incidents">Incidents</dt><dd id="obsCount">—</dd><span class="obs-stat-sub" id="obsCountSub"></span></div>
+                <div class="obs-stat"><dt data-en="Avg MTTA">Avg MTTA</dt><dd id="obsMtta">—</dd><span class="obs-stat-sub" data-en="detection → escalation">detection → escalation</span></div>
+                <div class="obs-stat"><dt data-en="Avg MTTR">Avg MTTR</dt><dd id="obsMttr">—</dd><span class="obs-stat-sub" data-en="detection → resolved">detection → resolved</span></div>
+                <div class="obs-stat"><dt data-en="SLA met">SLA met</dt><dd id="obsSla">—</dd><span class="obs-stat-sub" data-en="P1 ≤ 1 h · P2 ≤ 4 h · P3 ≤ 24 h">P1 ≤ 1 h · P2 ≤ 4 h · P3 ≤ 24 h</span></div>
+              </dl>
+
+              <!-- Fila 2: latencia en vivo -->
+              <section class="obs-panel" aria-labelledby="obsLatTitle">
+                <header class="obs-panel-head">
+                  <h4 id="obsLatTitle" data-en="Response latency · live (last 60 s)">Response latency · live (last 60 s)</h4>
+                  <span class="obs-unit">ms</span>
+                </header>
+                <div class="obs-chart" id="obsLatWrap">
+                  <svg id="obsLat" class="obs-svg" viewBox="0 0 640 200" preserveAspectRatio="none" role="img" aria-label="Latencia"></svg>
+                </div>
+                <ul id="obsLatLegend" class="obs-legend"></ul>
+              </section>
+
+              <div class="obs-row">
+                <!-- Fila 3a: state timeline -->
+                <section class="obs-panel" aria-labelledby="obsStateTitle">
+                  <header class="obs-panel-head">
+                    <h4 id="obsStateTitle" data-en="Service status over time">Service status over time</h4>
+                  </header>
+                  <div id="obsState" class="obs-state" role="img" aria-label="Estado"></div>
+                  <ul class="obs-legend">
+                    <li><span class="obs-key" data-s="ok"></span>OK</li>
+                    <li><span class="obs-key" data-s="warn"></span><span data-en="Degraded">Degraded</span></li>
+                    <li><span class="obs-key" data-s="crit"></span><span data-en="Down">Down</span></li>
+                  </ul>
+                </section>
+                <!-- Fila 3b: incidentes por prioridad -->
+                <section class="obs-panel" aria-labelledby="obsBarsTitle">
+                  <header class="obs-panel-head">
+                    <h4 id="obsBarsTitle" data-en="Incidents by priority">Incidents by priority</h4>
+                  </header>
+                  <div class="obs-chart">
+                    <svg id="obsBars" class="obs-svg" viewBox="0 0 400 180" preserveAspectRatio="none" role="img" aria-label="Incidentes"></svg>
+                  </div>
+                  <ul class="obs-legend">
+                    <li><span class="obs-key" data-p="P1"></span><span data-en="P1 High">P1 High</span></li>
+                    <li><span class="obs-key" data-p="P2"></span><span data-en="P2 Medium">P2 Medium</span></li>
+                    <li><span class="obs-key" data-p="P3"></span><span data-en="P3 Low">P3 Low</span></li>
+                  </ul>
+                </section>
+              </div>
+
+              <!-- Fila 4: tabla de incidentes -->
+              <section class="obs-panel" aria-labelledby="obsTableTitle">
+                <header class="obs-panel-head">
+                  <h4 id="obsTableTitle" data-en="Latest incidents">Latest incidents</h4>
+                  <span class="obs-unit" id="obsTableCount"></span>
+                </header>
+                <div class="obs-table-wrap">
+                  <table class="obs-table">
+                    <thead><tr>
+                      <th scope="col">Ticket</th><th scope="col" data-en="Service">Service</th><th scope="col" data-en="Priority">Priority</th><th scope="col" data-en="Start">Start</th><th scope="col">MTTA</th><th scope="col">MTTR</th><th scope="col">SLA</th><th scope="col" data-en="Status">Status</th>
+                    </tr></thead>
+                    <tbody id="obsTable"></tbody>
+                  </table>
+                </div>
+              </section>
+              <div id="obsTip" class="obs-tip" role="tooltip" hidden=""></div>
             </div>
 
             <!-- ABI -->
@@ -879,7 +980,7 @@ IT Monitoring &amp; Command Center Operator
   <a href="#inicio" class="back-to-top" id="backToTop" aria-label="Back to top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
   <div id="alertFlash" class="alert-flash" aria-hidden="true"></div>
 
-  <script src="../script.js?v=20261207" defer=""></script>
+  <script src="../script.js?v=20261211" defer=""></script>
 
 
 </body></html>

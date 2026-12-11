@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 6a. Pestañas accesibles
   const tabs = $$('.tab');
-  const tabNames = { dash: 'tab-dash', jira: 'tab-jira', console: 'tab-console', abi: 'tab-abi' };
+  const tabNames = { dash: 'tab-dash', jira: 'tab-jira', console: 'tab-console', obs: 'tab-obs', abi: 'tab-abi' };
 
   function selectTab(tab, focus = false) {
     tabs.forEach(t => {
@@ -223,6 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $(`#${t.getAttribute('aria-controls')}`).classList.toggle('hidden', !selected);
     });
     if (focus) tab.focus();
+    if (tab.id === 'tab-obs') requestAnimationFrame(() => renderObs());
   }
   function gotoTab(name) {
     const tab = $(`#${tabNames[name]}`);
@@ -692,6 +693,7 @@ document.addEventListener('DOMContentLoaded', () => {
       status.textContent = 'ALL SYSTEMS OPERATIONAL';
     }
     $('#jiraBadge').classList.toggle('hidden', !['detected', 'ticket'].includes(lab.phase));
+    if ($('#obsBadge')) $('#obsBadge').classList.toggle('hidden', !incidentActive());
     $('#consoleHost').textContent = incidentActive() ? sc().host : 'srv-app-biocom';
   }
 
@@ -702,8 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
       hint.innerHTML = L('<span class="text-cc-cyan">tip:</span> elegí un escenario y presioná <b class="text-white">Simular Evento de Caída</b>. Después seguí el incidente por las pestañas.',
         '<span class="text-cc-cyan">tip:</span> pick a scenario and press <b class="text-white">Simulate Outage Event</b>. Then follow the incident through the tabs.');
     } else if (lab.phase === 'resolved') {
-      hint.innerHTML = L('<span class="text-cc-ok">ok:</span> incidente resuelto. Podés reiniciar el escenario desde la pestaña Tickets.',
-        '<span class="text-cc-ok">ok:</span> incident resolved. You can reset the scenario from the Tickets tab.');
+      hint.innerHTML = L('<span class="text-cc-ok">ok:</span> incidente resuelto. Mirá cómo quedaron los KPIs en <button type="button" class="underline text-white" data-goto="obs">4 · Observabilidad</button> o reiniciá el escenario desde Tickets.',
+        '<span class="text-cc-ok">ok:</span> incident resolved. See the updated KPIs in <button type="button" class="underline text-white" data-goto="obs">4 · Observability</button> or reset the scenario from Tickets.');
     } else {
       hint.innerHTML = L(`<span class="text-cc-crit">alerta:</span> hacé clic en <b class="text-white">${svcName(sc().svc)}</b> para registrar y escalar el incidente.`,
         `<span class="text-cc-crit">alert:</span> click <b class="text-white">${svcName(sc().svc)}</b> to log and escalate the incident.`);
@@ -824,6 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
     simulateBtn.disabled = true;
     if (scenarioSelect) scenarioSelect.disabled = true;
     addEvent('WARN', scen.warnEvent);
+    obsHook.detected(scen);
     setTimeout(() => addEvent(scen.state === 'crit' ? 'CRIT' : 'WARN', scen.critEvent, openIncident), 350);
     updateGlobal();
     updateSteps();
@@ -845,6 +848,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('#escalateBtn').disabled = false;
       $('#chatMsg').classList.add('hidden');
       renderTicket();
+      obsHook.ticket(`MON-${lab.ticketNum}`);
       addEvent('INFO', L(`Ticket MON-${lab.ticketNum} creado en Jira · Prioridad ${scen.priority}`, `Ticket MON-${lab.ticketNum} created in Jira · Priority ${scen.priority}`));
       updateGlobal();
       updateSteps();
@@ -976,6 +980,7 @@ ${evidence}
       $('#escalateBtn').disabled = true;
       $('#resolveBtn').classList.remove('hidden');
       $('#mttaValue').textContent = fmtDuration(lab.escalatedAt - lab.detectedAt);
+      obsHook.escalated(priority);
 
       const evidenceLine = lab.evidence.length
         ? `${L('Evidencia', 'Evidence')}: ${lab.evidence[lab.evidence.length - 1].text()}`
@@ -1012,6 +1017,7 @@ ${evidence}
         setServiceState(s, 'ok');
         openIncidentBtn.classList.add('hidden');
         renderTicket();
+        obsHook.resolved();
         addEvent('OK', L(`${scen.host} recuperado · MON-${lab.ticketNum} resuelto · MTTR ${fmtDuration(Date.now() - lab.detectedAt)}`, `${scen.host} recovered · MON-${lab.ticketNum} resolved · MTTR ${fmtDuration(Date.now() - lab.detectedAt)}`));
         resolveBtn.classList.add('hidden');
         resolveBtn.disabled = false;
@@ -1024,6 +1030,7 @@ ${evidence}
   }
 
   function resetScenario(silent) {
+    obsHook.reset();
     if (lab.scenario) setServiceState(svcBy(sc().svc), 'ok');
     lab.phase = 'idle';
     lab.scenario = null;
@@ -1122,6 +1129,388 @@ ${evidence}
       addEvent('INFO', `${L('Evidencia', 'Evidence')} ${where}`);
     });
   }
+
+  // 6h. Widget 4: Observabilidad (dashboard estilo Grafana)
+  // Arranca con 30 días de datos de demostración (generados con semilla fija, siempre iguales)
+  // y suma en vivo los incidentes que el visitante simula en el LAB.
+  const OBS_SVCS = ['web', 'api', 'sql', 'biocom', 'holter', 'turnos'];
+  const OBS_SLA = { P1: 3600e3, P2: 4 * 3600e3, P3: 24 * 3600e3 };
+  const DAY = 864e5;
+  const obsPanel = $('#panel-obs');
+  const obs = { range: 30, svc: 'all', incidents: [], live: null };
+
+  if (obsPanel) {
+    // Datos de demo: PRNG con semilla, relativos a "ahora"
+    const rnd = (() => { let a = 20261211; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+    const between = (a, b) => a + rnd() * (b - a);
+    const now0 = Date.now();
+    const demo = [];
+    for (let i = 0; i < 26; i++) {
+      const r = rnd();
+      const priority = r < 0.2 ? 'P1' : r < 0.6 ? 'P2' : 'P3';
+      const min = 60e3;
+      const mtta = priority === 'P1' ? between(2, 9) * min : priority === 'P2' ? between(5, 22) * min : between(10, 70) * min;
+      // Algunos P1 se pasan de la hora a propósito, para que el SLA no quede en 100 %
+      const mttr = priority === 'P1' ? between(18, 68) * min : priority === 'P2' ? between(40, 260) * min : between(1.5, 14) * 60 * min;
+      const start = now0 - between(0.15, 30) * DAY;
+      if (start + mttr > now0 - 10 * min) continue;
+      demo.push({
+        svc: OBS_SVCS[Math.floor(rnd() * OBS_SVCS.length)], priority, sev: priority === 'P1' ? 'crit' : 'warn',
+        start, mtta, mttr, status: 'resolved', lab: false
+      });
+    }
+    demo.sort((a, b) => a.start - b.start);
+    demo.forEach((inc, i) => { inc.key = `MON-${lab.ticketNum - (demo.length - 1 - i)}`; });
+    obs.incidents = demo;
+  }
+
+  const locale = () => (lang === 'en' ? 'en-US' : 'es-AR');
+  const fmtNum = (n, d) => n.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtDate = (t) => new Date(t).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  const obsDur = (ms) => {
+    if (ms == null) return '—';
+    const s = Math.max(1, Math.round(ms / 1000));
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return m < 10 ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${m}m`;
+    return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+  };
+  const svcShort = (id) => (svcName(id) || id).replace(/ · .*/, '');
+  const svcColor = (id) => getComputedStyle(obsPanel).getPropertyValue(`--s-${id}`).trim();
+  const obsVisible = () => obsPanel && !obsPanel.classList.contains('hidden');
+  const incEnd = (inc, now) => (inc.mttr != null ? inc.start + inc.mttr : now);
+  const svcMatch = (inc) => obs.svc === 'all' || inc.svc === obs.svc;
+  const statusTxt = (inc) => ({
+    open: L('Abierto', 'Open'), escalated: L('Escalado', 'Escalated'), resolved: L('Resuelto', 'Resolved')
+  })[inc.status];
+
+  // Tramos de tiempo según el rango: 24 de 1 h, 28 de 6 h o 30 de 1 día
+  function obsBuckets(now) {
+    const n = { 1: 24, 7: 28, 30: 30 }[obs.range];
+    const size = (obs.range * DAY) / n;
+    const from = now - obs.range * DAY;
+    return Array.from({ length: n }, (_, i) => ({ from: from + i * size, to: from + (i + 1) * size }));
+  }
+
+  // Tooltip compartido
+  const obsTip = $('#obsTip');
+  function showTip(html, evt) {
+    obsTip.innerHTML = html;
+    obsTip.hidden = false;
+    const box = obsPanel.getBoundingClientRect();
+    const tw = obsTip.offsetWidth;
+    const th = obsTip.offsetHeight;
+    let x = evt.clientX - box.left + 14;
+    let y = evt.clientY - box.top + 14;
+    if (x + tw > box.width - 4) x = evt.clientX - box.left - tw - 14;
+    if (y + th > box.height - 4) y = evt.clientY - box.top - th - 14;
+    obsTip.style.left = `${Math.max(4, x)}px`;
+    obsTip.style.top = `${Math.max(4, y)}px`;
+  }
+  const hideTip = () => { if (obsTip) obsTip.hidden = true; };
+  const swatch = (color) => `<i class="sw" style="background:${color}"></i>`;
+  const niceMax = (v) => {
+    const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))));
+    return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v) || v;
+  };
+
+  // Fila 1: stats
+  function renderObsStats(now) {
+    const from = now - obs.range * DAY;
+    const list = obs.incidents.filter(i => svcMatch(i) && i.start >= from);
+    const nSvcs = obs.svc === 'all' ? OBS_SVCS.length : 1;
+    const down = obs.incidents.filter(i => svcMatch(i) && i.sev === 'crit')
+      .reduce((acc, i) => acc + Math.max(0, Math.min(incEnd(i, now), now) - Math.max(i.start, from)), 0);
+    const avail = 100 * (1 - down / (nSvcs * obs.range * DAY));
+    const st = avail >= 99.9 ? 'ok' : avail >= 99.5 ? 'warn' : 'crit';
+    $('#obsAvail').textContent = `${fmtNum(avail, avail >= 99.99 ? 3 : 2)} %`;
+    $('#obsAvailSub').innerHTML = `<span class="st" data-s="${st}">${st === 'ok' ? '✔' : '▲'} ${st === 'ok' ? L('en objetivo', 'on target') : L('bajo objetivo', 'below target')}</span> · SLO 99,9 %`.replace('99,9', lang === 'en' ? '99.9' : '99,9');
+    $('#obsCount').textContent = list.length;
+    const by = (p) => list.filter(i => i.priority === p).length;
+    $('#obsCountSub').textContent = `P1 ${by('P1')} · P2 ${by('P2')} · P3 ${by('P3')}`;
+    const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+    $('#obsMtta').textContent = obsDur(avg(list.filter(i => i.mtta != null).map(i => i.mtta)));
+    $('#obsMttr').textContent = obsDur(avg(list.filter(i => i.mttr != null).map(i => i.mttr)));
+    const closed = list.filter(i => i.mttr != null);
+    const met = closed.filter(i => i.mttr <= OBS_SLA[i.priority]).length;
+    $('#obsSla').textContent = closed.length ? `${fmtNum((100 * met) / closed.length, 1)} %` : '—';
+  }
+
+  // Fila 2: latencia en vivo (lee los mismos valores que las tarjetas del Dashboard)
+  const latSvg = $('#obsLat');
+  let latGeom = null;
+  function renderObsLatency() {
+    const w = latSvg.clientWidth;
+    const h = latSvg.clientHeight;
+    if (!w) return;
+    latSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const shown = services.filter(s => obs.svc === 'all' || s.card.dataset.svc === obs.svc);
+    const one = shown.length === 1 ? shown[0] : null;
+    const peak = Math.max(...shown.flatMap(s => s.values), one ? one.base * 2 : 0);
+    const max = niceMax(peak * 1.08);
+    const m = { l: 40, r: 8, t: 8, b: 20 };
+    const pw = w - m.l - m.r;
+    const ph = h - m.t - m.b;
+    const n = shown[0].values.length;
+    const xAt = (i) => m.l + (pw * i) / (n - 1);
+    const yAt = (v) => m.t + ph - (ph * Math.min(v, max)) / max;
+    let g = '';
+    for (let k = 0; k <= 4; k++) {
+      const v = (max * k) / 4;
+      g += `<line class="${k ? 'grid' : 'base'}" x1="${m.l}" x2="${w - m.r}" y1="${yAt(v)}" y2="${yAt(v)}"/><text x="${m.l - 6}" y="${yAt(v) + 3}" text-anchor="end">${Math.round(v)}</text>`;
+    }
+    g += `<text x="${m.l}" y="${h - 4}">-60s</text><text x="${m.l + pw / 2}" y="${h - 4}" text-anchor="middle">-30s</text><text x="${w - m.r}" y="${h - 4}" text-anchor="end">${L('ahora', 'now')}</text>`;
+    if (one) {
+      const ty = yAt(one.base * 2);
+      g += `<line class="thr" x1="${m.l}" x2="${w - m.r}" y1="${ty}" y2="${ty}"/><text x="${w - m.r}" y="${ty - 4}" text-anchor="end">${L('umbral', 'threshold')} ${Math.round(one.base * 2)} ms</text>`;
+    }
+    shown.forEach(s => {
+      const pts = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+      g += `<polyline class="line" stroke="${svcColor(s.card.dataset.svc)}" points="${pts}"/>`;
+    });
+    g += `<line class="cross" id="obsCross" x1="0" x2="0" y1="${m.t}" y2="${m.t + ph}" visibility="hidden"/>`;
+    latSvg.innerHTML = g;
+    latSvg.setAttribute('aria-label', L('Latencia en vivo: ', 'Live latency: ') + shown.map(s => `${svcShort(s.card.dataset.svc)} ${Math.round(s.values[n - 1])} ms`).join(', '));
+    latGeom = { m, pw, n, shown };
+  }
+  function latHover(e) {
+    if (!latGeom) return;
+    const box = latSvg.getBoundingClientRect();
+    const { m, pw, n, shown } = latGeom;
+    const i = Math.round(((e.clientX - box.left - m.l) / pw) * (n - 1));
+    if (i < 0 || i >= n) { latLeave(); return; }
+    const cross = $('#obsCross');
+    const x = m.l + (pw * i) / (n - 1);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    const secs = Math.round((n - 1 - i) * 2);
+    const rows = shown.map(s => ({ id: s.card.dataset.svc, v: s.values[i] })).sort((a, b) => b.v - a.v)
+      .map(r => `<div class="row"><span>${swatch(svcColor(r.id))}${svcShort(r.id)}</span><b>${Math.round(r.v)} ms</b></div>`).join('');
+    showTip(`<div class="mb-1">${secs ? `-${secs}s` : L('ahora', 'now')}</div>${rows}`, e);
+  }
+  function latLeave() { hideTip(); const c = $('#obsCross'); if (c) c.setAttribute('visibility', 'hidden'); }
+  if (latSvg) {
+    latSvg.addEventListener('mousemove', latHover);
+    latSvg.addEventListener('mouseleave', latLeave);
+  }
+
+  // Leyenda clickeable: aísla un servicio (lo mismo que la variable $servicio)
+  const latLegend = $('#obsLatLegend');
+  function renderObsLegend() {
+    latLegend.innerHTML = '';
+    OBS_SVCS.forEach(id => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(obs.svc === id));
+      b.innerHTML = `${swatch(svcColor(id))}<span></span>`;
+      b.lastElementChild.textContent = svcShort(id);
+      if (obs.svc !== 'all' && obs.svc !== id) b.style.opacity = '.45';
+      b.addEventListener('click', () => setObsSvc(obs.svc === id ? 'all' : id));
+      li.appendChild(b);
+      latLegend.appendChild(li);
+    });
+  }
+
+  // Fila 3a: state timeline
+  const stateEl = $('#obsState');
+  function cellState(id, b, now) {
+    let s = 'ok';
+    const hits = obs.incidents.filter(i => i.svc === id && i.start < b.to && incEnd(i, now) > b.from);
+    hits.forEach(i => { if (i.sev === 'crit') s = 'crit'; else if (s === 'ok') s = 'warn'; });
+    if (b.to >= now) {
+      const card = svcBy(id);
+      const live = card ? card.card.dataset.state : 'ok';
+      if (live === 'crit') s = 'crit';
+      else if ((live === 'warn' || live === 'recovering') && s === 'ok') s = 'warn';
+    }
+    return { s, hits };
+  }
+  function renderObsState(now) {
+    const buckets = obsBuckets(now);
+    const ids = obs.svc === 'all' ? OBS_SVCS : [obs.svc];
+    stateEl.innerHTML = '';
+    let bad = 0;
+    ids.forEach(id => {
+      const lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.textContent = svcShort(id);
+      const row = document.createElement('div');
+      row.className = 'obs-cells';
+      row.style.gridTemplateColumns = `repeat(${buckets.length}, minmax(0, 1fr))`;
+      buckets.forEach((b, k) => {
+        const { s, hits } = cellState(id, b, now);
+        if (s !== 'ok') bad++;
+        const c = document.createElement('span');
+        c.className = 'obs-cell' + (k === buckets.length - 1 ? ' now' : '');
+        c.dataset.s = s;
+        c.dataset.svc = id;
+        c.dataset.k = k;
+        c.dataset.tickets = hits.map(i => i.key || L('(sin ticket)', '(no ticket)')).join(', ');
+        row.appendChild(c);
+      });
+      stateEl.append(lbl, row);
+    });
+    const axis = document.createElement('div');
+    axis.className = 'obs-axis';
+    axis.innerHTML = `<span>${fmtDate(buckets[0].from)}</span><span>${L('ahora', 'now')}</span>`;
+    stateEl.appendChild(axis);
+    stateEl.setAttribute('aria-label', L(`Estado por servicio: ${bad} tramos con degradación o caída en el rango.`, `Service status: ${bad} slots with degradation or outage in the range.`));
+    stateEl._buckets = buckets;
+  }
+  if (stateEl) {
+    stateEl.addEventListener('mousemove', (e) => {
+      const c = e.target.closest('.obs-cell');
+      if (!c) { hideTip(); return; }
+      const b = stateEl._buckets[+c.dataset.k];
+      const label = { ok: 'OK', warn: L('Degradado', 'Degraded'), crit: L('Caído', 'Down') }[c.dataset.s];
+      showTip(`<b>${svcShort(c.dataset.svc)}</b><div>${fmtDate(b.from)} → ${b.to >= Date.now() ? L('ahora', 'now') : fmtDate(b.to)}</div><div class="row"><span>${L('Estado', 'Status')}</span><b class="st" data-s="${c.dataset.s}">${label}</b></div>${c.dataset.tickets ? `<div class="row"><span>Tickets</span><b>${c.dataset.tickets}</b></div>` : ''}`, e);
+    });
+    stateEl.addEventListener('mouseleave', hideTip);
+  }
+
+  // Fila 3b: barras apiladas por prioridad (P1 abajo, pegada a la base)
+  const barsSvg = $('#obsBars');
+  function renderObsBars(now) {
+    const w = barsSvg.clientWidth;
+    const h = barsSvg.clientHeight;
+    if (!w) return;
+    barsSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const buckets = obsBuckets(now);
+    const counts = buckets.map(b => {
+      const inB = obs.incidents.filter(i => svcMatch(i) && i.start >= b.from && i.start < b.to);
+      return { b, P1: inB.filter(i => i.priority === 'P1').length, P2: inB.filter(i => i.priority === 'P2').length, P3: inB.filter(i => i.priority === 'P3').length, n: inB.length };
+    });
+    const max = Math.max(2, ...counts.map(c => c.n));
+    const m = { l: 24, r: 4, t: 8, b: 20 };
+    const pw = w - m.l - m.r;
+    const ph = h - m.t - m.b;
+    const slot = pw / buckets.length;
+    const bw = Math.max(2, Math.min(18, slot * 0.7));
+    const yAt = (v) => m.t + ph - (ph * v) / max;
+    let g = '';
+    const step = max <= 4 ? 1 : Math.ceil(max / 4);
+    for (let v = 0; v <= max; v += step) {
+      g += `<line class="${v ? 'grid' : 'base'}" x1="${m.l}" x2="${w - m.r}" y1="${yAt(v)}" y2="${yAt(v)}"/><text x="${m.l - 6}" y="${yAt(v) + 3}" text-anchor="end">${v}</text>`;
+    }
+    const roundTop = (x, y, bwid, hgt, r) => {
+      r = Math.min(r, hgt, bwid / 2);
+      return `M${x},${y + hgt}V${y + r}Q${x},${y} ${x + r},${y}H${x + bwid - r}Q${x + bwid},${y} ${x + bwid},${y + r}V${y + hgt}Z`;
+    };
+    counts.forEach((c, k) => {
+      const x = m.l + slot * k + (slot - bw) / 2;
+      let acc = 0;
+      const segs = ['P1', 'P2', 'P3'].filter(p => c[p]);
+      let bars = '';
+      segs.forEach((p, j) => {
+        const y0 = yAt(acc + c[p]);
+        const hgt = yAt(acc) - y0;
+        bars += j === segs.length - 1
+          ? `<path class="bar" data-p="${p}" d="${roundTop(x, y0, bw, hgt, 4)}"/>`
+          : `<rect class="bar" data-p="${p}" x="${x}" y="${y0}" width="${bw}" height="${hgt}"/>`;
+        acc += c[p];
+      });
+      g += `<rect class="hit" data-k="${k}" x="${m.l + slot * k}" y="${m.t}" width="${slot}" height="${ph}"/><g>${bars}</g>`;
+    });
+    g += `<text x="${m.l}" y="${h - 4}">${fmtDate(buckets[0].from).split(/,? /)[0]}</text><text x="${w - m.r}" y="${h - 4}" text-anchor="end">${L('ahora', 'now')}</text>`;
+    barsSvg.innerHTML = g;
+    const total = counts.reduce((a, c) => a + c.n, 0);
+    barsSvg.setAttribute('aria-label', L(`Incidentes por prioridad: ${total} en el rango.`, `Incidents by priority: ${total} in the range.`));
+    barsSvg._counts = counts;
+  }
+  if (barsSvg) {
+    barsSvg.addEventListener('mousemove', (e) => {
+      const hit = e.target.closest('.hit');
+      if (!hit) { hideTip(); return; }
+      const c = barsSvg._counts[+hit.dataset.k];
+      const pc = (p) => getComputedStyle(obsPanel).getPropertyValue(`--${p.toLowerCase()}`).trim();
+      showTip(`<div class="mb-1">${fmtDate(c.b.from)} → ${c.b.to >= Date.now() ? L('ahora', 'now') : fmtDate(c.b.to)}</div>${['P1', 'P2', 'P3'].map(p => `<div class="row"><span>${swatch(pc(p))}${p}</span><b>${c[p]}</b></div>`).join('')}<div class="row"><span>Total</span><b>${c.n}</b></div>`, e);
+    });
+    barsSvg.addEventListener('mouseleave', hideTip);
+  }
+
+  // Fila 4: tabla de incidentes
+  function renderObsTable(now) {
+    const from = now - obs.range * DAY;
+    const list = obs.incidents.filter(i => svcMatch(i) && i.start >= from).sort((a, b) => b.start - a.start);
+    const tb = $('#obsTable');
+    tb.innerHTML = '';
+    list.forEach(i => {
+      const tr = document.createElement('tr');
+      if (i.lab) tr.className = 'lab';
+      const sla = i.mttr == null ? '—' : i.mttr <= OBS_SLA[i.priority] ? `<span class="st" data-s="ok">✔</span>` : `<span class="st" data-s="crit">✖</span>`;
+      const stS = i.status === 'resolved' ? 'ok' : i.sev;
+      tr.innerHTML = `<td></td><td></td><td>${i.priority}</td><td>${fmtDate(i.start)}</td><td>${obsDur(i.mtta)}</td><td>${i.mttr == null ? `${obsDur(now - i.start)}…` : obsDur(i.mttr)}</td><td>${sla}</td><td><span class="obs-chip" data-s="${stS}">${statusTxt(i)}</span></td>`;
+      tr.children[0].textContent = i.key || L('(sin ticket)', '(no ticket)');
+      if (i.lab) tr.children[0].insertAdjacentHTML('beforeend', '<span class="obs-chip lab">LAB</span>');
+      tr.children[1].textContent = svcShort(i.svc);
+      tb.appendChild(tr);
+    });
+    $('#obsTableCount').textContent = L(`${list.length} en el rango`, `${list.length} in range`);
+  }
+
+  function renderObs(full = true) {
+    if (!obsVisible()) return;
+    const now = Date.now();
+    renderObsStats(now);
+    renderObsLatency();
+    if (full || obs.live) {
+      renderObsLegend();
+      renderObsState(now);
+      renderObsBars(now);
+      renderObsTable(now);
+    }
+  }
+  function setObsSvc(id) {
+    obs.svc = id;
+    const sel = $('#obsService');
+    if (sel) sel.value = id;
+    hideTip();
+    renderObs();
+  }
+
+  if (obsPanel) {
+    $('#obsService').addEventListener('change', (e) => setObsSvc(e.target.value));
+    $$('.obs-range button').forEach(b => b.addEventListener('click', () => {
+      obs.range = +b.dataset.range;
+      $$('.obs-range button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      renderObs();
+    }));
+    // Se dibuja al abrir la pestaña (selectTab; oculta no tiene medidas) y se refresca con las tarjetas
+    setInterval(() => renderObs(false), prefersReducedMotion ? 4000 : 2000);
+    window.addEventListener('resize', () => renderObs());
+    langListeners.push(() => renderObs());
+  }
+
+  // Ganchos que llama el simulador
+  const obsHook = {
+    detected(scen) {
+      if (!obsPanel) return;
+      obs.live = { key: null, lab: true, svc: scen.svc, priority: scen.priority, sev: scen.state === 'crit' ? 'crit' : 'warn', start: lab.detectedAt, mtta: null, mttr: null, status: 'open' };
+      obs.incidents.push(obs.live);
+      renderObs();
+    },
+    ticket(key) { if (obs.live) { obs.live.key = key; renderObs(); } },
+    escalated(priority) {
+      if (!obs.live) return;
+      obs.live.priority = priority;
+      obs.live.mtta = lab.escalatedAt - lab.detectedAt;
+      obs.live.status = 'escalated';
+      renderObs();
+    },
+    resolved() {
+      if (!obs.live) return;
+      obs.live.mttr = Date.now() - lab.detectedAt;
+      obs.live.status = 'resolved';
+      obs.live = null;
+      renderObs();
+    },
+    reset() {
+      // Si se reinicia sin resolver, el incidente a medias no cuenta
+      if (obs.live) obs.incidents = obs.incidents.filter(i => i !== obs.live);
+      obs.live = null;
+      renderObs();
+    }
+  };
 
   // ==========================================================
   // 7. ASISTENTE ABI (chat, contexto del LAB, acciones y bilingüe)
