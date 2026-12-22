@@ -5,7 +5,7 @@ const clean = (s) => ' ' + s.toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 
 /* ---------- Lo que sabe ---------- */
 const go = (id, es, en) => ({ label: t(es, en), href: '#' + id });
-const CV = { label: t('Descargar CV', 'Download CV (Spanish)'), href: document.querySelector('a[download]')?.getAttribute('href'), download: true };
+const CV = { label: t('Descargar CV', 'Download CV'), href: document.querySelector('a[download]')?.getAttribute('href'), download: true };
 const OUT = (label, href) => ({ label, href, out: true });
 const Q = {
   exp: t('¿Qué experiencia tiene?', 'What experience does Manuel have?'),
@@ -117,7 +117,7 @@ const TOPICS = {
   phone: { keys: ['telefono', 'whatsapp', 'celular', 'numero', 'llamarlo', 'wsp', 'phone', 'call him', 'phone number', 'cell'],
     text: t('El teléfono no está publicado. Dejale el tuyo en el formulario y te contacta.', 'The phone number isn’t published. Leave yours in the form and Manuel will get back to you.'), acts: [go('contacto', 'Ir al formulario', 'Go to the form')] },
   linkedin: { keys: ['linkedin', 'redes sociales', 'social media'], text: t('Este es el perfil de Manuel en LinkedIn.', 'This is Manuel’s LinkedIn profile.'), acts: [OUT('LinkedIn', 'https://www.linkedin.com/in/manuelmolina01')] },
-  cv: { keys: ['cv', 'curriculum', 'curriculo', 'resume', 'hoja de vida', 'pdf'], text: t('Acá está. Es una sola página.', 'Here it is. It’s one page, in Spanish.'), acts: [CV], next: ['exp', 'contact'] },
+  cv: { keys: ['cv', 'curriculum', 'curriculo', 'resume', 'hoja de vida', 'pdf'], text: t('Acá está. Es una sola página. Si lo necesitás en inglés, está en la versión en inglés del sitio.', 'Here it is. It’s one page, in English. The Spanish version is on the Spanish side of the site.'), acts: [CV], next: ['exp', 'contact'] },
   project: { keys: ['mecontaron', 'me contaron', 'proyecto', 'portal', 'noticias', 'github', 'codigo', 'programar', 'programa', 'desarrolla', 'desarrollo', 'next.js', 'nextjs', 'typescript', 'postgresql', 'postgres', 'project', 'news', 'code', 'coding', 'developer', 'development'],
     text: t('MeContaron es un portal de noticias de Argentina que Manuel mantiene por su cuenta, con un panel propio para escribir, programar y publicar notas. Usa Next.js, TypeScript y PostgreSQL, y está en línea.', 'MeContaron is an Argentine news site Manuel runs independently, with its own panel for writing, scheduling and publishing stories. It uses Next.js, TypeScript and PostgreSQL, and it’s live.'), acts: [OUT('MeContaron', 'https://portal-noticias-zeta.vercel.app'), OUT(t('Ver el código', 'See the code'), 'https://github.com/ThePantera/portal-noticias')], next: ['tools', 'exp'] },
   site: { keys: ['esta pagina', 'este sitio', 'este portafolio', 'como esta hecho', 'como esta hecha', 'con que esta hecho', 'con que esta hecha', 'como se hizo', 'this page', 'this site', 'this website', 'portfolio', 'how was this', 'built with', 'made with'],
