@@ -1,31 +1,213 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io; base-uri 'self'; form-action https://formspree.io; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Sitio en mantenimiento</title>
-<style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         background: #0f172a; color: #e2e8f0; }
-  .card { max-width: 480px; width: 100%; text-align: center; background: #1e293b;
-          border: 1px solid #334155; border-radius: 16px; padding: 40px 28px; }
-  .icon { font-size: 48px; line-height: 1; margin-bottom: 16px; }
-  h1 { font-size: 1.6rem; margin: 0 0 12px; }
-  p { margin: 0 0 12px; line-height: 1.6; color: #cbd5e1; }
-  a { color: #38bdf8; font-weight: 600; word-break: break-all; }
-</style>
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#07242d">
+<title>Manuel Molina, analista de monitoreo IT</title>
+<meta name="description" content="Analista de monitoreo y soporte IT en Buenos Aires. Más de siete años entre mesa de ayuda, soporte de aplicaciones y monitoreo.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Manuel Molina, analista de monitoreo IT">
+<meta property="og:description" content="Si algo se apaga, alguien tiene que notarlo primero.">
+<meta property="og:url" content="https://thepantera.github.io/mi-portfolio/">
+<meta property="og:image" content="https://thepantera.github.io/mi-portfolio/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_AR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://thepantera.github.io/mi-portfolio/">
+<link rel="alternate" hreflang="es" href="https://thepantera.github.io/mi-portfolio/">
+<link rel="alternate" hreflang="en" href="https://thepantera.github.io/mi-portfolio/en/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500..800&family=Red+Hat+Mono:wght@400..600&family=Red+Hat+Text:wght@400..700&display=swap">
+<script src="theme.js?v=90311e7f"></script>
+<link rel="stylesheet" href="style.css?v=90311e7f">
+<script src="script.js?v=90311e7f" defer></script>
+<script src="lab.js?v=90311e7f" defer></script>
 </head>
 <body>
-  <main class="card">
-    <div class="icon" aria-hidden="true">🛠️</div>
-    <h1>Estamos en mantenimiento</h1>
-    <p>El sitio volverá a estar disponible pronto.</p>
-    <p>Si te querés contactar, mandanos un mensaje a<br>
-      <a href="mailto:manuelmolina516@gmail.com">manuelmolina516@gmail.com</a></p>
-  </main>
+<a class="skip" href="#contenido">Ir al contenido</a>
+
+<nav class="rail" aria-label="Secciones">
+  <a href="#inicio"><img src="avatar.png" width="44" height="44" alt=""><span>Inicio</span></a>
+  <a href="#perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg><span>Perfil</span></a>
+  <a href="#experiencia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg><span>Experiencia</span></a>
+  <a href="#herramientas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11M18 7h3M3 17h3M10 17h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Stack</span></a>
+  <a href="#metricas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h5l3-8 4 14 3-6h5"/></svg><span>Métricas</span></a>
+  <a href="#laboratorio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4 20h16L14 9V3M7 15h10"/></svg><span>Lab</span></a>
+  <a href="#contacto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 7l9 7 9-7"/></svg><span>Contacto</span></a>
+</nav>
+<div class="top">
+  <a class="lang" id="lang" href="en/" hreflang="en" lang="en">English</a>
+  <button class="theme" id="theme" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</div>
+
+<main id="contenido" tabindex="-1">
+<section class="view wrap hero on" id="inicio">
+  <div>
+    <div class="who"><img src="avatar.png" width="88" height="88" alt="Retrato de Manuel Molina en pixel art"><p class="open">Disponible para nuevas propuestas</p></div>
+    <h1>Manuel Molina</h1>
+    <p class="role">Analista de monitoreo y soporte IT</p>
+    <p class="lead">Si algo se apaga, alguien tiene que notarlo primero. Hace más de siete años que trabajo para que los sistemas de otros sigan andando.</p>
+    <p class="soft">Buenos Aires. Presencial, híbrido o remoto, con turnos rotativos.</p>
+    <p class="actions">
+      <a class="btn" href="#contacto">Contactarme</a>
+      <a class="link" href="Manuel_Molina_CV.pdf" download>Descargar CV</a>
+      <a class="link" href="#laboratorio">Probar el laboratorio</a>
+    </p>
+    <div class="game">
+      <p id="gameText" role="status">Una de estas ventanas va a empezar a fallar. ¿Cuánto tardás en verla?</p>
+      <button class="link" id="gameBtn" type="button" hidden>Empezar la guardia</button>
+    </div>
+  </div>
+</section>
+
+<section class="view wrap" id="perfil">
+  <h2 tabindex="-1">Perfil</h2>
+  <div class="cols">
+    <div class="prose">
+      <p>Empecé en 2019 atendiendo llamados de soporte. Después pasé por pruebas de software, soporte de aplicaciones y monitoreo.</p>
+      <p>Haber estado tantos años cerca del usuario me ayuda a distinguir una molestia de una urgencia. Cuando algo falla, ordeno el problema, lo escribo claro para quien lo tiene que resolver y lo sigo hasta que se cierra.</p>
+      <p>Busco un puesto de monitoreo, NOC u operaciones IT. Tengo disponibilidad para turnos rotativos.</p>
+    </div>
+    <div>
+      <h3>Formación</h3>
+      <ul class="edu">
+        <li><strong>Infraestructura y Ciberseguridad</strong> EducacionIT, en curso</li>
+        <li><strong>Automatización con Inteligencia Artificial</strong> UTN, en curso</li>
+        <li><strong>Técnico Superior en Informática</strong> IUTAI, 2017 – 2022</li>
+        <li><strong>Claude on Google Cloud</strong> Claude Academy, 2026</li>
+        <li><strong>Building effective human-agent teams</strong> Claude Academy, 2026</li>
+      </ul>
+      <h3>Idiomas</h3>
+      <p class="soft">Español nativo. Inglés B1, cómodo con documentación técnica.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view wrap" id="experiencia">
+  <h2 tabindex="-1">Experiencia</h2>
+  <p class="note pledge"><strong>Compromiso de confidencialidad</strong> Por respeto a las empresas donde trabajo hoy, no publico sus nombres, sus procesos ni cómo desempeño mis tareas en ellas. La discreción también es parte de mi trabajo.</p>
+  <ol class="jobs">
+    <li><p class="when">Nov 2025 – hoy</p>
+      <div><h3>Analista de monitoreo IT</h3><p class="org">Sector salud</p></div>
+      <div><p>Seguimiento de la disponibilidad de servicios, detección temprana de fallas y comunicación con los equipos técnicos.</p></div></li>
+    <li><p class="when">Nov 2025 – hoy</p>
+      <div><h3>Analista IT</h3><p class="org">Sector salud</p></div>
+      <div><p>Soporte de aplicaciones y a usuarios, con análisis de incidentes en un entorno de alta demanda.</p></div></li>
+    <li><p class="when">Feb 2025 – ene 2026</p>
+      <div><h3>Analista de soporte técnico</h3><p class="org">Sondeos Global</p></div>
+      <div><p>Monitoreo de llamadas, pagos y conexiones, con soporte de primer y segundo nivel.</p>
+        <details><summary>Ver más</summary><ul><li>Seguimiento de llamadas y de pagos hechos por distintas API.</li><li>Detección de caídas de red y de conexión.</li><li>Búsquedas en SQL para rastrear casos.</li><li>Postman para probar servicios y correr procesos.</li><li>Clasificación de tickets y escalamiento de los casos complejos.</li><li>Documentación de soluciones para los problemas que se repetían.</li><li>Participación en mejoras de sistemas de atención telefónica (IVR).</li></ul></details></div></li>
+    <li><p class="when">May 2022 – feb 2025</p>
+      <div><h3>Soporte IT y pruebas de software</h3><p class="org">Beretta Galarce &amp; Asociados</p></div>
+      <div><p>Ayuda a usuarios internos y pruebas de aplicaciones.</p>
+        <details><summary>Ver más</summary><ul><li>Pruebas funcionales manuales.</li><li>Reporte de errores y seguimiento hasta su corrección.</li><li>Informes y documentación técnica.</li></ul></details></div></li>
+    <li><p class="when">Mar 2019 – abr 2022</p>
+      <div><h3>Operador de soporte técnico</h3><p class="org">Claro Argentina</p></div>
+      <div><p>Atención telefónica y digital de primer nivel.</p>
+        <details><summary>Ver más</summary><ul><li>Diagnóstico de fallas de equipos, programas y conexión.</li><li>Gestión de tickets con objetivos de tiempo de respuesta.</li><li>Derivación a los equipos especializados.</li></ul></details></div></li>
+  </ol>
+</section>
+
+<section class="view wrap" id="herramientas">
+  <h2 tabindex="-1">Herramientas</h2>
+  <p class="note">Lo que aprendí a usar en toda mi carrera y estudiando. La lista habla de mí y no describe la tecnología de ninguna empresa.</p>
+  <dl class="tools">
+    <div><dt>Monitoreo</dt><dd>Grafana, Zabbix, Nagios, Dynatrace, BMC Control-M</dd></div>
+    <div><dt>Gestión de incidentes</dt><dd>Jira, Redmine, ServiceNow, prácticas ITIL</dd></div>
+    <div><dt>Datos y servicios</dt><dd>SQL, MongoDB, Postman</dd></div>
+    <div><dt>Sistemas y redes</dt><dd>Windows Server, Active Directory, Microsoft 365, TCP/IP, DNS, DHCP, VPN</dd></div>
+    <div><dt>Automatización</dt><dd>n8n, herramientas de IA</dd></div>
+    <div><dt>Estudiando ahora</dt><dd>Linux, virtualización, nube y ciberseguridad</dd></div>
+  </dl>
+  <div class="project">
+    <h3>Proyecto propio: <a href="https://portal-noticias-zeta.vercel.app" target="_blank" rel="noopener">MeContaron</a></h3>
+    <p>Un portal de noticias de Argentina con su propio panel para escribir, programar y publicar notas. Está en línea y me sirve para practicar desarrollo, bases de datos y despliegue. Usa Next.js, TypeScript y PostgreSQL. <a href="https://github.com/ThePantera/portal-noticias" target="_blank" rel="noopener">Ver el código</a></p>
+  </div>
+</section>
+
+<section class="view wrap" id="metricas">
+  <h2 tabindex="-1">Métricas</h2>
+  <p class="note">El tablero de la Central Lapacho, una empresa de llamadas y pagos que no existe. Si provocás una falla en el laboratorio, la vas a ver acá.</p>
+  <div id="metrics"><noscript>El tablero necesita JavaScript.</noscript></div>
+</section>
+
+<section class="view wrap" id="laboratorio">
+  <h2 tabindex="-1">Laboratorio</h2>
+  <p class="note">Recrea el tipo de tarea que hice en Sondeos Global: seguir llamadas, pagos y conexiones, consultar con SQL y probar servicios. La empresa, los datos y las fallas son inventados, y nada de esto representa a mis empleadores actuales.</p>
+  <div id="lab"><noscript>El laboratorio necesita JavaScript.</noscript></div>
+</section>
+
+<section class="view wrap" id="contacto">
+  <div class="cols contact">
+    <div>
+      <h2 tabindex="-1">Contacto</h2>
+      <p class="note">¿Tenés una propuesta laboral, un proyecto o una consulta? Escribime y te respondo a la brevedad.</p>
+      <dl class="facts">
+        <div><dt>Ubicación</dt><dd>Buenos Aires, Argentina</dd></div>
+        <div><dt>Modalidad</dt><dd>Remoto, híbrido o presencial</dd></div>
+        <div><dt>Puesto buscado</dt><dd>Monitoreo IT, NOC, Command Center</dd></div>
+        <div><dt>También</dt><dd>Trabajos freelance y auditoría</dd></div>
+      </dl>
+      <p class="mail"><a id="mail" href="#contacto" hidden></a></p>
+      <p class="contact-links"><a href="https://www.linkedin.com/in/manuelmolina01" target="_blank" rel="noopener">LinkedIn</a> <a href="https://github.com/ThePantera" target="_blank" rel="noopener">GitHub</a> <a href="Manuel_Molina_CV.pdf" download>Descargar CV</a></p>
+    </div>
+    <form id="form" action="https://formspree.io/f/maeypvry" method="POST">
+      <input type="hidden" name="_subject" value="Nuevo contacto desde el portafolio">
+      <input type="hidden" name="idioma" value="es">
+      <input class="trap" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="field">
+        <label for="fullname">Nombre y apellido</label>
+        <input type="text" id="fullname" name="fullname" autocomplete="name" placeholder="Ej: Martín Gómez" minlength="3" maxlength="80" required aria-describedby="e-fullname">
+        <p class="error" id="e-fullname" hidden>Ingresá tu nombre completo.</p>
+      </div>
+      <div class="field">
+        <label for="company">Empresa <span>(opcional)</span></label>
+        <input type="text" id="company" name="company" autocomplete="organization" placeholder="Ej: Tech Solutions S.A." maxlength="100">
+      </div>
+      <div class="field">
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="ejemplo@empresa.com" maxlength="100" required aria-describedby="e-email">
+        <p class="error" id="e-email" hidden>Ese correo no parece válido.</p>
+      </div>
+      <div class="field">
+        <label for="service_type">Motivo</label>
+        <select id="service_type" name="service_type" required>
+          <option value="Propuesta laboral" selected>Propuesta laboral</option>
+          <option value="Monitoreo & Operaciones IT">Monitoreo y operaciones IT</option>
+          <option value="Soporte & Mesa de Ayuda L1/L2">Soporte y mesa de ayuda L1/L2</option>
+          <option value="Gestión de Accesos & Identidades">Gestión de accesos e identidades</option>
+          <option value="Freelance / Auditoría">Freelance o auditoría</option>
+          <option value="Otros">Otros</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="message">Mensaje</label>
+        <textarea id="message" name="message" rows="4" placeholder="Contame sobre el puesto o el proyecto" minlength="5" maxlength="1000" required aria-describedby="e-message"></textarea>
+        <p class="error" id="e-message" hidden>Escribí un mensaje.</p>
+      </div>
+      <div class="full send">
+        <button class="btn" type="submit" id="send">Enviar mensaje</button>
+        <p id="formStatus" role="status"></p>
+      </div>
+      <details class="full">
+        <summary>Privacidad</summary>
+        <p>Tus datos se usan solo para responderte. Los procesa Formspree, un proveedor externo, y no se ceden ni se usan para publicidad. Según la Ley 25.326 podés pedir que los consulte, corrija o elimine escribiendo por este mismo formulario. No envíes información confidencial.</p>
+      </details>
+    </form>
+  </div>
+</section>
+</main>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<footer class="foot">
+  <p>Manuel Molina. Sitio personal, sin relación con ninguna empresa. La ciudad, la Central Lapacho y sus incidentes son inventados.</p>
+</footer>
 </body>
 </html>
