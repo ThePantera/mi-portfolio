@@ -1114,6 +1114,30 @@ async function viewSite() {
     ].map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b })))), bars, again);
 }
 
+/* ---------- Lo que usa Abi ---------- */
+window.labLink = {
+  tab(i) { tab = i; renderLab(); },
+  metrics(i) { mtab = i; MET[i](); metUI.set(i); },
+  auto() { start(INC[lab.reports.length % INC.length].id, true); },
+  status() {
+    const list = KEYS.map((k) => `${SVC[k].label}: ${withUnit(k)}`).join('. ') + '.';
+    if (!lab.inc) return t('Todo en orden en la Central Lapacho. ', 'All clear at Lapacho Center. ') + list;
+    return `${t('Hay un simulacro en curso', 'There’s a drill in progress')}: ${incOf(lab.inc).name.toLowerCase()}. ${list}`;
+  },
+  hint() { // según el momento del incidente
+    const x = lab.inc;
+    if (!x) return '';
+    const d = incOf(x);
+    if (x.auto) return t('Este se resuelve solo. Mirá el orden: primero la alerta, después la evidencia y al final el arreglo.', 'This one solves itself. Watch the order: first the alert, then the evidence and finally the fix.');
+    if (!x.detected) return t('Todavía no saltó la alerta. Hacen falta dos segundos seguidos fuera de rango para que avise.', 'The alert hasn’t fired yet. It takes two seconds in a row out of range.');
+    if (!x.taken) return t('Ya saltó la alerta. Tocá “Tomar el caso” para empezar.', 'The alert has fired. Press “Take the case” to begin.');
+    if (x.fixed) return t('Ya aplicaste el arreglo. Falta que las métricas se mantengan tres segundos en su rango.', 'You’ve applied the fix. The metrics now need to stay in range for three seconds.');
+    if (x.step < d.steps.length) return t(`Paso ${x.step + 1} de ${d.steps.length}: ${d.steps[x.step][0].toLowerCase()}. Tocá “Ejecutar” y leé el resultado.`, `Step ${x.step + 1} of ${d.steps.length}: ${d.steps[x.step][0].toLowerCase()}. Press “Run” and read the result.`);
+    const bad = Object.keys(d.no)[0];
+    return t(`Yo descartaría “${d.ask[bad].toLowerCase()}”. ${d.no[bad]}`, `I’d rule out “${d.ask[bad].toLowerCase()}”. ${d.no[bad]}`);
+  }
+};
+
 /* ---------- Arranque ---------- */
 renderLab();
 metUI.set(0);

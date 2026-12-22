@@ -635,7 +635,7 @@ btn.addEventListener('click', () => {
   nextRound();
 });
 document.addEventListener('click', (e) => {
-  if (!game || e.target.closest('a,button,.game,.toasts,dialog')) return;
+  if (!game || e.target.closest('a,button,.game,.toasts,.abi,dialog')) return;
   const box = scene.getBoundingClientRect();
   const x = e.clientX - box.left, y = e.clientY - box.top;
   const c = game.target, m2 = sw > 760 ? 7 : 11;
